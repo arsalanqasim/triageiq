@@ -23,6 +23,7 @@ class TriagePredictor:
         self.priority_artifact = load_model(priority_model_path)
         self.intent_artifact = load_model(intent_model_path)
         self.metadata = read_metadata()
+        self.backend_name = "TF-IDF + LogisticRegression (v2)"
 
     def predict_ticket(self, title: str, body: str) -> dict[str, Any]:
         return self.predict_batch(pd.DataFrame([{"title": title, "body": body}]))[0]
@@ -46,6 +47,7 @@ class TriagePredictor:
     def _predict_categories(self, texts: list[str]) -> list[list[dict[str, float | str]]]:
         pipeline = self.category_artifact["pipeline"]
         mlb = self.category_artifact["label_binarizer"]
+        thresholds: dict[str, float] = self.category_artifact.get("thresholds") or {}
         clf = pipeline.named_steps["clf"]
 
         if hasattr(clf, "predict_proba"):
@@ -61,7 +63,11 @@ class TriagePredictor:
                 key=lambda item: float(item[1]),
                 reverse=True,
             )
-            selected = [(label, score) for label, score in ranked if score >= 0.5]
+            selected = [
+                (label, score)
+                for label, score in ranked
+                if float(score) >= float(thresholds.get(str(label), 0.50))
+            ]
             if not selected and ranked:
                 selected = [ranked[0]]
             predictions.append(

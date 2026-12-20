@@ -10,7 +10,6 @@ This script:
 Run: python scripts/acquire_datasets.py
 """
 import os
-import sys
 import re
 import pandas as pd
 from pathlib import Path

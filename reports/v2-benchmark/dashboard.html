@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TriageIQ v2 · Model Comparison &amp; MLOps Benchmark</title>
+<style>
+  :root {
+    --bg: #f4f6f4;
+    --surface: #ffffff;
+    --surface-soft: #eef3f1;
+    --ink: #13283c;
+    --muted: #4b6173;
+    --line: #d4dfdc;
+    --accent: #00665e;
+    --tfidf: #2b6cb0;
+    --embed: #9f7aea;
+    --distil: #00665e;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --ok: #065f46;
+    --ok-bg: #d1fae5;
+    --bad: #9a3412;
+    --bad-bg: #ffedd5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+  header {
+    border-top: 5px solid var(--accent);
+    padding: 20px 0 24px;
+  }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 10px 0 8px;
+    font: 600 clamp(28px, 4.4vw, 44px)/1.12 Georgia, "Times New Roman", serif;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    color: var(--muted);
+    max-width: 780px;
+    margin: 0;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin: 20px 0 24px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .kpi-val {
+    margin-top: 4px;
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .badge-ok { background: var(--ok-bg); color: var(--ok); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); }
+  .badge-bad { background: var(--bad-bg); color: var(--bad); }
+  section {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    margin: 0 0 6px;
+    font: 600 22px/1.25 Georgia, "Times New Roman", serif;
+  }
+  .sec-lead {
+    margin: 0 0 18px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .audit-box {
+    background: var(--surface-soft);
+    border-left: 4px solid var(--accent);
+    padding: 14px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .audit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .audit-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  .audit-card strong { display: block; margin-bottom: 4px; color: var(--ink); }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface-soft);
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    white-space: nowrap;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th {
+    background: var(--surface-soft);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .ci-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .ci-card {
+    border: 1px solid var(--line);
+    background: #fafcfb;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .ci-card .delta {
+    font-size: 18px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .delta.pos { color: var(--ok); }
+  .delta.neg { color: var(--bad); }
+  .bar-chart { display: grid; gap: 10px; margin-top: 10px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 12px;
+    align-items: center;
+    font-size: 13px;
+  }
+  .bar-label { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
+  .bar-group { display: grid; gap: 4px; }
+  .bar-track {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bar-bg {
+    flex: 1;
+    height: 11px;
+    background: #e6ecea;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 99px;
+  }
+  .bar-val {
+    width: 48px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .mlops-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .mlops-card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 13px 14px;
+    background: #fafcfb;
+    font-size: 13px;
+  }
+  .mlops-card strong { display: block; margin-bottom: 4px; color: var(--accent); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  footer {
+    color: var(--muted);
+    font-size: 12.5px;
+    margin-top: 24px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .bar-row { grid-template-columns: 1fr; gap: 4px; }
+    section { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">TriageIQ v2 &nbsp;/&nbsp; Benchmark &amp; MLOps Evaluation Report</div>
+    <h1>Leakage-free 3-way NLP evaluation &amp; serving trade-offs</h1>
+    <p class="subtitle">
+      Compares TF-IDF + LogisticRegression, frozen MiniLM-L12-v2 embeddings, and fine-tuned
+      DistilBERT (<code>bf16</code>) across identical SHA-256 grouped test partitions with
+      validation-only threshold tuning, paired 95% bootstrap intervals, and real CPU/GPU latency measurements.
+    </p>
+  </header>
+
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <section>
+    <h2>1. v1 &rarr; v2 Leakage &amp; Data Integrity Audit</h2>
+    <p class="sec-lead">
+      Original v1 artifacts and metrics are preserved in git history for honesty; v2 repairs the
+      evaluation protocol so all three model families compete on identical locked test rows.
+    </p>
+    <div class="audit-box">
+      <strong>Root issues found and fixed in v2:</strong>
+      <ul style="margin:8px 0 0;padding-left:20px;">
+        <li><strong>Test-set checkpoint selection leakage (v1):</strong> <code>train_transformer.py</code> selected checkpoints against the test split. Fixed with a dedicated 70/10/20 grouped split (<code>triageiq-v2-sha256-text-70-10-20</code>) where checkpoints and thresholds see <em>only</em> train and validation.</li>
+        <li><strong>Exact duplicate leakage:</strong> Bitext intent contained <strong>2,598</strong> normalized duplicate rows (24,274 unique of 26,872); GitHub datasets contained <strong>165–167</strong>. Normalized text hashing now forces identical inputs into one partition.</li>
+        <li><strong>Broken v1 transformer runs:</strong> Earlier local artifacts trained on a 500-row slice / mismatched 5-intent &amp; 4-priority schema, recording Macro F1 of <code>0.000</code> (category), <code>0.120</code> (priority), and <code>0.069</code> (intent). All three targets were retrained end-to-end on full datasets on RTX 4060.</li>
+      </ul>
+    </div>
+    <div class="audit-grid" id="split-grid"></div>
+  </section>
+
+  <section>
+    <h2>2. 3-Way Model Comparison (Locked Test Splits)</h2>
+    <p class="sec-lead">
+      Switch tasks below to inspect primary metrics, paired 95% bootstrap confidence intervals
+      (5,000 resamples, seed 42), and default vs. validation-tuned thresholds.
+    </p>
+    <div class="tabs" id="task-tabs"></div>
+    <div class="table-wrap" id="task-table"></div>
+    <div class="ci-grid" id="ci-grid"></div>
+  </section>
+
+  <section>
+    <h2>3. Per-Class F1 Breakdown (Category: 13 GitHub Labels)</h2>
+    <p class="sec-lead">
+      Toggle between validation-tuned thresholds and default 0.50 cutoffs to inspect rare-label
+      gains on <code>security_access</code>, <code>setup_config</code>, and <code>maintenance_data</code>.
+    </p>
+    <div class="tabs" id="cat-mode-tabs"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--tfidf)"></i>TF-IDF + OvR LogReg</span>
+      <span><i class="dot" style="background:var(--embed)"></i>Frozen MiniLM-L12-v2</span>
+      <span><i class="dot" style="background:var(--distil)"></i>Fine-tuned DistilBERT (bf16)</span>
+    </div>
+    <div class="bar-chart" id="cat-chart"></div>
+  </section>
+
+  <section>
+    <h2>4. Efficiency, Memory &amp; Dual-Backend Serving Trade-Off</h2>
+    <p class="sec-lead">
+      End-to-end latency across all three targets (category + priority + intent). DistilBERT wins
+      statistically significantly on every task, while TF-IDF is <strong>47&times; faster on CPU</strong>
+      and <strong>66&times; smaller on disk</strong>.
+    </p>
+    <div class="table-wrap" id="eff-table"></div>
+    <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">
+      *MiniLM disk size covers classification heads only; encoder weights (~471 MB) are shared from HuggingFace cache.
+      &dagger;DistilBERT loads <code>model.safetensors</code> via OS memory-mapping (<code>mmap</code>), so private RSS delta understates mapped file pages.
+    </p>
+  </section>
+
+  <section>
+    <h2>5. MLOps Platform &amp; Registry Status</h2>
+    <p class="sec-lead">
+      All production-readiness components are implemented and tested offline with zero paid external dependencies.
+    </p>
+    <div class="mlops-grid" id="mlops-grid"></div>
+    <div class="table-wrap" style="margin-top:16px;" id="registry-table"></div>
+  </section>
+
+  <footer id="report-footer"></footer>
+</div>
+
+<script>
+const DATA = {"results": {"generated_at": "2026-12-19T22:22:21.931106+00:00", "protocol": "triageiq-v2-sha256-text-70-10-20", "hardware": {"cuda_available": true, "device_name": "NVIDIA GeForce RTX 4060 Laptop GPU", "bf16_supported": true, "torch_version": "2.6.0+cu124"}, "training_seconds": {"category": {"embeddings": 113.0, "transformer": 1177.95}, "priority": {"embeddings": 105.78, "transformer": 1310.86}, "intent": {"embeddings": 3.26, "transformer": 91.54}}, "targets": {"category": {"dataset": "dataset/dataset_13_labels.csv", "split": {"protocol": "triageiq-v2-sha256-text-70-10-20", "rows": {"train": 74788, "validation": 10743, "test": 21378}, "sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"}, "num_classes": 13, "labels": ["bug", "build_ci_cd", "compatibility", "documentation", "feature_request", "integration_api", "maintenance_data", "performance", "question", "security_access", "setup_config", "testing", "ui_ux"], "families": {"tfidf": {"metrics": {"micro_f1": 0.67264, "macro_f1": 0.593977, "tuned_micro_f1": 0.704554, "tuned_macro_f1": 0.630836}, "thresholds": {"bug": 0.45, "build_ci_cd": 0.65, "compatibility": 0.55, "documentation": 0.75, "feature_request": 0.55, "integration_api": 0.65, "maintenance_data": 0.7, "performance": 0.65, "question": 0.6, "security_access": 0.85, "setup_config": 0.85, "testing": 0.7, "ui_ux": 0.55}, "per_label_f1": {"bug": 0.781498, "build_ci_cd": 0.771542, "compatibility": 0.658225, "documentation": 0.608431, "feature_request": 0.740122, "integration_api": 0.596384, "maintenance_data": 0.442308, "performance": 0.702714, "question": 0.568408, "security_access": 0.485981, "setup_config": 0.474317, "testing": 0.591122, "ui_ux": 0.779816}, "per_label_f1_default": {"bug": 0.783087, "build_ci_cd": 0.758065, "compatibility": 0.64649, "documentation": 0.525231, "feature_request": 0.737439, "integration_api": 0.545455, "maintenance_data": 0.396927, "performance": 0.670657, "question": 0.539859, "security_access": 0.435589, "setup_config": 0.35865, "testing": 0.548669, "ui_ux": 0.775582}}, "embeddings": {"metrics": {"micro_f1": 0.503334, "macro_f1": 0.42893, "tuned_micro_f1": 0.587671, "tuned_macro_f1": 0.487338}, "thresholds": {"bug": 0.45, "build_ci_cd": 0.65, "compatibility": 0.6, "documentation": 0.75, "feature_request": 0.6, "integration_api": 0.65, "maintenance_data": 0.7, "performance": 0.75, "question": 0.65, "security_access": 0.85, "setup_config": 0.85, "testing": 0.75, "ui_ux": 0.55}, "per_label_f1": {"bug": 0.732128, "build_ci_cd": 0.564806, "compatibility": 0.518403, "documentation": 0.4375, "feature_request": 0.699602, "integration_api": 0.325187, "maintenance_data": 0.249377, "performance": 0.533808, "question": 0.485186, "security_access": 0.328007, "setup_config": 0.274659, "testing": 0.491379, "ui_ux": 0.695347}, "per_label_f1_default": {"bug": 0.733824, "build_ci_cd": 0.533136, "compatibility": 0.499373, "documentation": 0.30362, "feature_request": 0.705014, "integration_api": 0.290315, "maintenance_data": 0.186801, "performance": 0.467211, "question": 0.42944, "security_access": 0.188788, "setup_config": 0.148884, "testing": 0.400117, "ui_ux": 0.689571}}, "transformer": {"metrics": {"micro_f1": 0.725164, "macro_f1": 0.627862, "tuned_micro_f1": 0.734942, "tuned_macro_f1": 0.654065}, "thresholds": {"bug": 0.3, "build_ci_cd": 0.3, "compatibility": 0.3, "documentation": 0.4, "feature_request": 0.4, "integration_api": 0.35, "maintenance_data": 0.3, "performance": 0.35, "question": 0.4, "security_access": 0.25, "setup_config": 0.2, "testing": 0.35, "ui_ux": 0.3}, "per_label_f1": {"bug": 0.799155, "build_ci_cd": 0.809888, "compatibility": 0.698964, "documentation": 0.641633, "feature_request": 0.778237, "integration_api": 0.604077, "maintenance_data": 0.405109, "performance": 0.720794, "question": 0.606711, "security_access": 0.532051, "setup_config": 0.467662, "testing": 0.640048, "ui_ux": 0.798514}, "per_label_f1_default": {"bug": 0.783803, "build_ci_cd": 0.808702, "compatibility": 0.677545, "documentation": 0.633815, "feature_request": 0.774683, "integration_api": 0.586196, "maintenance_data": 0.344214, "performance": 0.70375, "question": 0.597624, "security_access": 0.425339, "setup_config": 0.393443, "testing": 0.642808, "ui_ux": 0.79029}}}, "paired_bootstrap_95": {"tuned_macro_f1": {"transformer_minus_tfidf": {"delta": 0.023229, "ci_95_low": 0.017669, "ci_95_high": 0.028819, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}, "embeddings_minus_tfidf": {"delta": -0.143499, "ci_95_low": -0.149213, "ci_95_high": -0.137554, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}, "transformer_minus_embeddings": {"delta": 0.166727, "ci_95_low": 0.160693, "ci_95_high": 0.172835, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}}, "default_macro_f1": {"transformer_minus_tfidf": {"delta": 0.033886, "ci_95_low": 0.026538, "ci_95_high": 0.041042, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}, "embeddings_minus_tfidf": {"delta": -0.165046, "ci_95_low": -0.169117, "ci_95_high": -0.160878, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}, "transformer_minus_embeddings": {"delta": 0.198932, "ci_95_low": 0.191394, "ci_95_high": 0.206293, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}}}}, "priority": {"dataset": "dataset/priority_dataset.csv", "split": {"protocol": "triageiq-v2-sha256-text-70-10-20", "rows": {"train": 74880, "validation": 10729, "test": 21300}, "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"}, "num_classes": 3, "labels": ["critical", "high", "low"], "families": {"tfidf": {"metrics": {"accuracy": 0.688779, "macro_f1": 0.61531, "weighted_f1": 0.705224}, "per_label_f1": {"critical": 0.832312, "high": 0.422616, "low": 0.591002}}, "embeddings": {"metrics": {"accuracy": 0.658404, "macro_f1": 0.58414, "weighted_f1": 0.676266}, "per_label_f1": {"critical": 0.81054, "high": 0.400141, "low": 0.541738}}, "transformer": {"metrics": {"accuracy": 0.777653, "macro_f1": 0.676877, "weighted_f1": 0.775191}, "per_label_f1": {"critical": 0.905426, "high": 0.437286, "low": 0.687919}}}, "paired_bootstrap_95": {"macro_f1": {"transformer_minus_tfidf": {"delta": 0.061567, "ci_95_low": 0.053574, "ci_95_high": 0.069437, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}, "embeddings_minus_tfidf": {"delta": -0.03117, "ci_95_low": -0.039124, "ci_95_high": -0.023251, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}, "transformer_minus_embeddings": {"delta": 0.092737, "ci_95_low": 0.084581, "ci_95_high": 0.100765, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}}}}, "intent": {"dataset": "dataset/intent_dataset.csv", "split": {"protocol": "triageiq-v2-sha256-text-70-10-20", "rows": {"train": 18831, "validation": 2687, "test": 5354}, "sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"}, "num_classes": 27, "labels": ["cancel_order", "change_order", "change_shipping_address", "check_cancellation_fee", "check_invoice", "check_payment_methods", "check_refund_policy", "complaint", "contact_customer_service", "contact_human_agent", "create_account", "delete_account", "delivery_options", "delivery_period", "edit_account", "get_invoice", "get_refund", "newsletter_subscription", "payment_issue", "place_order", "recover_password", "registration_problems", "review", "set_up_shipping_address", "switch_account", "track_order", "track_refund"], "families": {"tfidf": {"metrics": {"accuracy": 0.972917, "macro_f1": 0.972408, "weighted_f1": 0.972926}, "per_label_f1": {"cancel_order": 0.94359, "change_order": 0.936364, "change_shipping_address": 0.986877, "check_cancellation_fee": 0.997403, "check_invoice": 0.811989, "check_payment_methods": 0.995652, "check_refund_policy": 0.988889, "complaint": 0.995763, "contact_customer_service": 0.986364, "contact_human_agent": 0.990385, "create_account": 0.966408, "delete_account": 0.991489, "delivery_options": 1.0, "delivery_period": 0.994764, "edit_account": 0.988372, "get_invoice": 0.818653, "get_refund": 0.987469, "newsletter_subscription": 0.997375, "payment_issue": 0.988399, "place_order": 0.983213, "recover_password": 0.994819, "registration_problems": 0.979695, "review": 0.997389, "set_up_shipping_address": 0.992443, "switch_account": 0.972569, "track_order": 0.983516, "track_refund": 0.985163}}, "embeddings": {"metrics": {"accuracy": 0.991222, "macro_f1": 0.991257, "weighted_f1": 0.991221}, "per_label_f1": {"cancel_order": 0.975369, "change_order": 0.995192, "change_shipping_address": 0.992084, "check_cancellation_fee": 1.0, "check_invoice": 0.995098, "check_payment_methods": 0.997831, "check_refund_policy": 0.994505, "complaint": 0.993631, "contact_customer_service": 0.993197, "contact_human_agent": 0.995215, "create_account": 0.972292, "delete_account": 0.980562, "delivery_options": 1.0, "delivery_period": 0.992126, "edit_account": 0.994152, "get_invoice": 1.0, "get_refund": 0.982278, "newsletter_subscription": 1.0, "payment_issue": 0.995349, "place_order": 0.995169, "recover_password": 1.0, "registration_problems": 0.987212, "review": 0.994764, "set_up_shipping_address": 0.997506, "switch_account": 0.984925, "track_order": 0.976127, "track_refund": 0.979351}}, "transformer": {"metrics": {"accuracy": 0.996264, "macro_f1": 0.996362, "weighted_f1": 0.996264}, "per_label_f1": {"cancel_order": 0.985294, "change_order": 0.983373, "change_shipping_address": 0.997361, "check_cancellation_fee": 1.0, "check_invoice": 0.997531, "check_payment_methods": 1.0, "check_refund_policy": 1.0, "complaint": 0.997895, "contact_customer_service": 0.997732, "contact_human_agent": 1.0, "create_account": 0.982097, "delete_account": 0.995763, "delivery_options": 1.0, "delivery_period": 1.0, "edit_account": 1.0, "get_invoice": 0.997118, "get_refund": 0.997455, "newsletter_subscription": 1.0, "payment_issue": 0.995349, "place_order": 0.995146, "recover_password": 1.0, "registration_problems": 0.984848, "review": 1.0, "set_up_shipping_address": 0.997506, "switch_account": 1.0, "track_order": 0.997305, "track_refund": 1.0}}}, "paired_bootstrap_95": {"macro_f1": {"transformer_minus_tfidf": {"delta": 0.023954, "ci_95_low": 0.019848, "ci_95_high": 0.028293, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}, "embeddings_minus_tfidf": {"delta": 0.018849, "ci_95_low": 0.014795, "ci_95_high": 0.02327, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}, "transformer_minus_embeddings": {"delta": 0.005105, "ci_95_low": 0.002835, "ci_95_high": 0.007587, "p_two_sided": 0.0, "n_resamples": 5000, "seed": 42, "significant_95": true}}}}}, "efficiency": {"tfidf": {"artifact_disk_mb": 11.61, "memory": {"rss_before_mb": 586.2, "rss_after_mb": 605.32, "rss_delta_mb": 19.12, "rss_peak_mb": 633.14}, "cpu": {"single_ticket_e2e": {"p50_ms": 2.131, "p95_ms": 2.702, "mean_ms": 2.201}, "single_ticket_per_target": {"category": {"p50_ms": 0.804, "p95_ms": 1.032, "mean_ms": 0.855}, "priority": {"p50_ms": 0.785, "p95_ms": 0.984, "mean_ms": 0.787}, "intent": {"p50_ms": 0.518, "p95_ms": 0.737, "mean_ms": 0.558}}, "batch32_e2e_throughput_tps": 4289.39}}, "embeddings": {"artifact_disk_mb": 0.14, "encoder_note": "Uses cached HuggingFace encoder sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (~471 MB shared weights).", "memory": {"rss_before_mb": 586.54, "rss_after_mb": 910.86, "rss_delta_mb": 324.32, "rss_peak_mb": 1179.7}, "cpu": {"single_ticket_e2e": {"p50_ms": 30.164, "p95_ms": 61.444, "mean_ms": 35.131}, "batch32_e2e_throughput_tps": 31.94}, "cuda": {"single_ticket_e2e": {"p50_ms": 6.789, "p95_ms": 8.144, "mean_ms": 7.011}, "batch32_e2e_throughput_tps": 1023.71}}, "transformer": {"artifact_disk_mb": 768.44, "memory": {"rss_before_mb": 586.82, "rss_after_mb": 623.68, "rss_delta_mb": 36.86, "rss_peak_mb": 632.71}, "cpu": {"single_ticket_e2e": {"p50_ms": 99.648, "p95_ms": 188.083, "mean_ms": 117.619}, "single_ticket_per_target": {"category": {"p50_ms": 33.243, "p95_ms": 62.428, "mean_ms": 39.175}, "priority": {"p50_ms": 32.893, "p95_ms": 62.807, "mean_ms": 39.126}, "intent": {"p50_ms": 33.49, "p95_ms": 62.685, "mean_ms": 39.295}}, "batch32_e2e_throughput_tps": 5.91}, "cuda": {"single_ticket_e2e": {"p50_ms": 9.706, "p95_ms": 14.585, "mean_ms": 10.452}, "single_ticket_per_target": {"category": {"p50_ms": 3.269, "p95_ms": 5.001, "mean_ms": 3.542}, "priority": {"p50_ms": 2.991, "p95_ms": 4.707, "mean_ms": 3.288}, "intent": {"p50_ms": 3.157, "p95_ms": 5.676, "mean_ms": 3.6}}, "batch32_e2e_throughput_tps": 264.48}}}, "mlops": {"generated": true, "reference_profile": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\reference_profile.json", "similarity_index": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\similarity_index.joblib", "similarity_index_rows": 5000, "mlflow_runs_logged": 9, "mlflow_experiment": "triageiq_v2_benchmark", "registry_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\registry.json", "promotions": {"category": {"champion_version": "v2-transformer", "champion_backend": "transformer", "metric_key": "tuned_macro_f1", "score": 0.654065, "note": "Promoted strictly by measured macro F1 on locked v2 test split. See efficiency metrics in benchmark_results.json for CPU/GPU latency trade-offs.", "promoted": true}, "priority": {"champion_version": "v2-transformer", "champion_backend": "transformer", "metric_key": "macro_f1", "score": 0.676877, "note": "Promoted strictly by measured macro F1 on locked v2 test split. See efficiency metrics in benchmark_results.json for CPU/GPU latency trade-offs.", "promoted": true}, "intent": {"champion_version": "v2-transformer", "champion_backend": "transformer", "metric_key": "macro_f1", "score": 0.996362, "note": "Promoted strictly by measured macro F1 on locked v2 test split. See efficiency metrics in benchmark_results.json for CPU/GPU latency trade-offs.", "promoted": true}}}}, "manifest": {"generated_at": "2026-12-19T22:19:06.739585+00:00", "protocol": "triageiq-v2-sha256-text-70-10-20", "targets": {"category": {"dataset": "dataset/dataset_13_labels.csv", "dataset_source": "GitHub Issues (sharjeelyunus/github-issues-dataset)", "rows_total": 106909, "split": {"protocol": "triageiq-v2-sha256-text-70-10-20", "rows": {"train": 74788, "validation": 10743, "test": 21378}, "sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"}, "family_metadata_sha256": {"tfidf": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f", "embeddings": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f", "transformer": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"}, "all_families_match_live": true}, "priority": {"dataset": "dataset/priority_dataset.csv", "dataset_source": "GitHub Issues severity labels", "rows_total": 106909, "split": {"protocol": "triageiq-v2-sha256-text-70-10-20", "rows": {"train": 74880, "validation": 10729, "test": 21300}, "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"}, "family_metadata_sha256": {"tfidf": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7", "embeddings": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7", "transformer": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"}, "all_families_match_live": true}, "intent": {"dataset": "dataset/intent_dataset.csv", "dataset_source": "Bitext Customer Support LLM Chatbot Training Dataset", "rows_total": 26872, "split": {"protocol": "triageiq-v2-sha256-text-70-10-20", "rows": {"train": 18831, "validation": 2687, "test": 5354}, "sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"}, "family_metadata_sha256": {"tfidf": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf", "embeddings": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf", "transformer": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"}, "all_families_match_live": true}}}, "registry": {"models": {"category": {"champion": "v2-transformer", "history": [{"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.716303+00:00", "version": "v2-tfidf"}, {"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.718708+00:00", "version": "v2-embeddings"}, {"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.720890+00:00", "version": "v2-transformer"}, {"event": "promote", "metric_key": "tuned_macro_f1", "previous_champion": null, "reason": "Promoted 'v2-transformer' on metric 'tuned_macro_f1' (0.654065).", "timestamp": "2026-12-19T22:22:44.723001+00:00", "version": "v2-transformer"}], "previous_champion": null, "versions": {"v2-embeddings": {"alias": "challenger", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\category_embed_model.joblib", "backend": "embeddings", "metrics": {"macro_f1": 0.42893, "micro_f1": 0.503334, "tuned_macro_f1": 0.487338, "tuned_micro_f1": 0.587671}, "name": "category", "registered_at": "2026-12-19T22:22:44.718701+00:00", "split_sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f", "version": "v2-embeddings"}, "v2-tfidf": {"alias": "challenger", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\category_model.joblib", "backend": "tfidf", "metrics": {"macro_f1": 0.593977, "micro_f1": 0.67264, "tuned_macro_f1": 0.630836, "tuned_micro_f1": 0.704554}, "name": "category", "registered_at": "2026-12-19T22:22:44.716277+00:00", "split_sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f", "version": "v2-tfidf"}, "v2-transformer": {"alias": "champion", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\category_final", "backend": "transformer", "metrics": {"macro_f1": 0.627862, "micro_f1": 0.725164, "tuned_macro_f1": 0.654065, "tuned_micro_f1": 0.734942}, "name": "category", "registered_at": "2026-12-19T22:22:44.720884+00:00", "split_sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f", "version": "v2-transformer"}}}, "intent": {"champion": "v2-transformer", "history": [{"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.734105+00:00", "version": "v2-tfidf"}, {"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.736648+00:00", "version": "v2-embeddings"}, {"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.739216+00:00", "version": "v2-transformer"}, {"event": "promote", "metric_key": "macro_f1", "previous_champion": null, "reason": "Promoted 'v2-transformer' on metric 'macro_f1' (0.996362).", "timestamp": "2026-12-19T22:22:44.741616+00:00", "version": "v2-transformer"}], "previous_champion": null, "versions": {"v2-embeddings": {"alias": "challenger", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\intent_embed_model.joblib", "backend": "embeddings", "metrics": {"accuracy": 0.991222, "macro_f1": 0.991257, "weighted_f1": 0.991221}, "name": "intent", "registered_at": "2026-12-19T22:22:44.736638+00:00", "split_sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf", "version": "v2-embeddings"}, "v2-tfidf": {"alias": "challenger", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\intent_model.joblib", "backend": "tfidf", "metrics": {"accuracy": 0.972917, "macro_f1": 0.972408, "weighted_f1": 0.972926}, "name": "intent", "registered_at": "2026-12-19T22:22:44.734100+00:00", "split_sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf", "version": "v2-tfidf"}, "v2-transformer": {"alias": "champion", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\intent_final", "backend": "transformer", "metrics": {"accuracy": 0.996264, "macro_f1": 0.996362, "weighted_f1": 0.996264}, "name": "intent", "registered_at": "2026-12-19T22:22:44.739211+00:00", "split_sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf", "version": "v2-transformer"}}}, "priority": {"champion": "v2-transformer", "history": [{"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.725372+00:00", "version": "v2-tfidf"}, {"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.727453+00:00", "version": "v2-embeddings"}, {"alias": "challenger", "event": "register", "previous_champion": null, "timestamp": "2026-12-19T22:22:44.729735+00:00", "version": "v2-transformer"}, {"event": "promote", "metric_key": "macro_f1", "previous_champion": null, "reason": "Promoted 'v2-transformer' on metric 'macro_f1' (0.676877).", "timestamp": "2026-12-19T22:22:44.731869+00:00", "version": "v2-transformer"}], "previous_champion": null, "versions": {"v2-embeddings": {"alias": "challenger", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\priority_embed_model.joblib", "backend": "embeddings", "metrics": {"accuracy": 0.658404, "macro_f1": 0.58414, "weighted_f1": 0.676266}, "name": "priority", "registered_at": "2026-12-19T22:22:44.727448+00:00", "split_sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7", "version": "v2-embeddings"}, "v2-tfidf": {"alias": "challenger", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\priority_model.joblib", "backend": "tfidf", "metrics": {"accuracy": 0.688779, "macro_f1": 0.61531, "weighted_f1": 0.705224}, "name": "priority", "registered_at": "2026-12-19T22:22:44.725368+00:00", "split_sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7", "version": "v2-tfidf"}, "v2-transformer": {"alias": "champion", "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\priority_final", "backend": "transformer", "metrics": {"accuracy": 0.777653, "macro_f1": 0.676877, "weighted_f1": 0.775191}, "name": "priority", "registered_at": "2026-12-19T22:22:44.729729+00:00", "split_sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7", "version": "v2-transformer"}}}}}};
+const R = DATA.results;
+const M = DATA.manifest;
+const REG = DATA.registry;
+
+const pct = v => (v * 100).toFixed(2) + "%";
+const num = (v, d = 3) => (v == null ? "—" : Number(v).toFixed(d));
+const signed = (v, d = 4) => (v >= 0 ? "+" : "") + Number(v).toFixed(d);
+
+function renderKPIs() {
+  const totalRows = Object.values(M.targets).reduce((s, t) => s + t.rows_total, 0);
+  const allMatch = Object.values(M.targets).every(t => t.all_families_match_live);
+  const tBest = R.targets;
+  const tfidfCpu = R.efficiency.tfidf.cpu.single_ticket_e2e.p50_ms;
+  const trCpu = R.efficiency.transformer.cpu.single_ticket_e2e.p50_ms;
+  const speedup = (trCpu / tfidfCpu).toFixed(0);
+  const cards = [
+    ["Total Rows Evaluated", totalRows.toLocaleString(), "240k+ tickets across 3 datasets"],
+    ["Split Integrity", allMatch ? "VERIFIED" : "CHECK", "Identical SHA-256 across 3 families", allMatch ? "badge-ok" : "badge-bad"],
+    ["DistilBERT Priority F1", num(tBest.priority.families.transformer.metrics.macro_f1), "+0.062 vs TF-IDF (v1 was 0.120)"],
+    ["DistilBERT Category F1", num(tBest.category.families.transformer.metrics.tuned_macro_f1), "Tuned macro F1 (+0.023 vs TF-IDF)"],
+    ["DistilBERT Intent F1", num(tBest.intent.families.transformer.metrics.macro_f1), "27 Bitext classes (+0.024 vs TF-IDF)"],
+    ["CPU Speedup (TF-IDF)", speedup + "x faster", `${num(tfidfCpu, 1)} ms vs ${num(trCpu, 1)} ms p50`],
+  ];
+  document.getElementById("kpi-grid").innerHTML = cards.map(([l, v, s, b]) => `
+    <div class="kpi">
+      <div class="kpi-label">${l}</div>
+      <div class="kpi-val">${b ? `<span class="badge ${b}" style="font-size:14px;">${v}</span>` : v}</div>
+      <div class="kpi-sub">${s}</div>
+    </div>`).join("");
+}
+
+function renderSplits() {
+  const grid = document.getElementById("split-grid");
+  grid.innerHTML = Object.entries(M.targets).map(([name, info]) => `
+    <div class="audit-card">
+      <strong>${name.toUpperCase()} <span class="badge badge-ok">${info.all_families_match_live ? "SHA Match" : "Mismatch"}</span></strong>
+      <div>Rows: <b>${info.rows_total.toLocaleString()}</b> (train ${info.split.rows.train.toLocaleString()} / val ${info.split.rows.validation.toLocaleString()} / test ${info.split.rows.test.toLocaleString()})</div>
+      <div class="mono" style="margin-top:4px;color:var(--muted);word-break:break-all;">${info.split.sha256.slice(0, 24)}&hellip;</div>
+    </div>`).join("");
+}
+
+let activeTask = "category";
+function renderTaskSection() {
+  const names = {
+    category: "Category (13 multi-label)",
+    priority: "Priority (3-class severity)",
+    intent: "Intent (27-class Bitext)",
+  };
+  document.getElementById("task-tabs").innerHTML = Object.keys(names).map(k =>
+    `<button class="tab-btn ${k === activeTask ? "active" : ""}" data-task="${k}">${names[k]}</button>`
+  ).join("");
+  document.querySelectorAll("#task-tabs .tab-btn").forEach(btn => {
+    btn.onclick = () => { activeTask = btn.dataset.task; renderTaskSection(); };
+  });
+
+  const t = R.targets[activeTask];
+  const famLabel = { tfidf: "TF-IDF + LogReg", embeddings: "Frozen MiniLM-L12-v2", transformer: "Fine-tuned DistilBERT (bf16)" };
+  const trainSec = R.training_seconds[activeTask] || {};
+  let rowsHtml = "";
+  let headHtml = "";
+
+  if (activeTask === "category") {
+    headHtml = "<tr><th>Model Family</th><th>Default Micro F1</th><th>Default Macro F1</th><th>Tuned Micro F1</th><th>Tuned Macro F1</th><th>Train Time</th></tr>";
+    rowsHtml = ["tfidf", "embeddings", "transformer"].map(f => {
+      const m = t.families[f].metrics;
+      const secs = f === "tfidf" ? "~87s (all 3)" : (trainSec[f] ? `${Number(trainSec[f]).toFixed(0)}s` : "—");
+      return `<tr>
+        <td><b>${famLabel[f]}</b></td>
+        <td>${num(m.micro_f1, 4)}</td>
+        <td>${num(m.macro_f1, 4)}</td>
+        <td><b>${num(m.tuned_micro_f1, 4)}</b></td>
+        <td><b>${num(m.tuned_macro_f1, 4)}</b></td>
+        <td>${secs}</td>
+      </tr>`;
+    }).join("");
+  } else {
+    headHtml = "<tr><th>Model Family</th><th>Accuracy</th><th>Macro F1</th><th>Weighted F1</th><th>Train Time</th></tr>";
+    rowsHtml = ["tfidf", "embeddings", "transformer"].map(f => {
+      const m = t.families[f].metrics;
+      const secs = f === "tfidf" ? "~87s (all 3)" : (trainSec[f] ? `${Number(trainSec[f]).toFixed(0)}s` : "—");
+      return `<tr>
+        <td><b>${famLabel[f]}</b></td>
+        <td>${pct(m.accuracy)}</td>
+        <td><b>${num(m.macro_f1, 4)}</b></td>
+        <td>${num(m.weighted_f1, 4)}</td>
+        <td>${secs}</td>
+      </tr>`;
+    }).join("");
+  }
+  document.getElementById("task-table").innerHTML = `<table><thead>${headHtml}</thead><tbody>${rowsHtml}</tbody></table>`;
+
+  const ciMap = activeTask === "category" ? t.paired_bootstrap_95.tuned_macro_f1 : t.paired_bootstrap_95.macro_f1;
+  const ciTitle = activeTask === "category" ? "Tuned Macro F1" : "Macro F1";
+  document.getElementById("ci-grid").innerHTML = Object.entries(ciMap).map(([pair, s]) => {
+    const cls = s.delta >= 0 ? "pos" : "neg";
+    return `<div class="ci-card">
+      <div style="font-size:12px;color:var(--muted);">${pair.replaceAll("_", " ")} (${ciTitle})</div>
+      <div class="delta ${cls}">${signed(s.delta, 4)}</div>
+      <div style="font-size:12px;color:var(--muted);">95% CI: [${signed(s.ci_95_low, 4)}, ${signed(s.ci_95_high, 4)}] &middot; <span class="badge ${s.significant_95 ? "badge-ok" : "badge-warn"}">${s.significant_95 ? "significant" : "n.s."}</span></div>
+    </div>`;
+  }).join("");
+}
+
+let catMode = "tuned";
+function renderCategoryChart() {
+  document.getElementById("cat-mode-tabs").innerHTML = [
+    ["tuned", "Validation-tuned thresholds"],
+    ["default", "Default 0.50 threshold"],
+  ].map(([k, lbl]) => `<button class="tab-btn ${k === catMode ? "active" : ""}" data-mode="${k}">${lbl}</button>`).join("");
+  document.querySelectorAll("#cat-mode-tabs .tab-btn").forEach(btn => {
+    btn.onclick = () => { catMode = btn.dataset.mode; renderCategoryChart(); };
+  });
+
+  const cat = R.targets.category;
+  const key = catMode === "tuned" ? "per_label_f1" : "per_label_f1_default";
+  const sortedLabels = [...cat.labels].sort((a, b) => cat.families.transformer[key][b] - cat.families.transformer[key][a]);
+  document.getElementById("cat-chart").innerHTML = sortedLabels.map(lbl => {
+    const vT = cat.families.tfidf[key][lbl];
+    const vE = cat.families.embeddings[key][lbl];
+    const vD = cat.families.transformer[key][lbl];
+    return `<div class="bar-row">
+      <div class="bar-label">${lbl}</div>
+      <div class="bar-group">
+        <div class="bar-track"><div class="bar-bg"><div class="bar-fill" style="width:${(vT*100).toFixed(1)}%;background:var(--tfidf)"></div></div><div class="bar-val">${num(vT)}</div></div>
+        <div class="bar-track"><div class="bar-bg"><div class="bar-fill" style="width:${(vE*100).toFixed(1)}%;background:var(--embed)"></div></div><div class="bar-val">${num(vE)}</div></div>
+        <div class="bar-track"><div class="bar-bg"><div class="bar-fill" style="width:${(vD*100).toFixed(1)}%;background:var(--distil)"></div></div><div class="bar-val"><b>${num(vD)}</b></div></div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderEfficiency() {
+  const E = R.efficiency;
+  const rows = [
+    ["TF-IDF + LogReg", "CPU", E.tfidf.cpu, E.tfidf.artifact_disk_mb + " MB", E.tfidf.memory.rss_delta_mb + " / " + E.tfidf.memory.rss_peak_mb + " MB"],
+    ["MiniLM-L12-v2", "CPU", E.embeddings.cpu, E.embeddings.artifact_disk_mb + " MB*", E.embeddings.memory.rss_delta_mb + " / " + E.embeddings.memory.rss_peak_mb + " MB"],
+    ["MiniLM-L12-v2", "CUDA (bf16)", E.embeddings.cuda, E.embeddings.artifact_disk_mb + " MB*", "Shared GPU"],
+    ["DistilBERT v2", "CPU", E.transformer.cpu, E.transformer.artifact_disk_mb + " MB", E.transformer.memory.rss_delta_mb + "† / " + E.transformer.memory.rss_peak_mb + " MB"],
+    ["DistilBERT v2", "CUDA (bf16)", E.transformer.cuda, E.transformer.artifact_disk_mb + " MB", "Shared GPU"],
+  ];
+  const body = rows.map(([fam, dev, stats, disk, mem]) => `<tr>
+    <td><b>${fam}</b></td>
+    <td>${dev}</td>
+    <td>${num(stats.single_ticket_e2e.p50_ms, 2)} ms</td>
+    <td>${num(stats.single_ticket_e2e.p95_ms, 2)} ms</td>
+    <td>${Number(stats.batch32_e2e_throughput_tps).toLocaleString()} /s</td>
+    <td>${disk}</td>
+    <td>${mem}</td>
+  </tr>`).join("");
+  document.getElementById("eff-table").innerHTML = `<table>
+    <thead><tr><th>Family</th><th>Device</th><th>Single p50</th><th>Single p95</th><th>Batch-32 Tput</th><th>Disk Size</th><th>RSS &Delta; / Peak</th></tr></thead>
+    <tbody>${body}</tbody>
+  </table>`;
+}
+
+function renderMLOps() {
+  const mlopsItems = [
+    ["Data Validation", "Checks schema, null/blank rate, exact duplicate rate, min class support, and imbalance ratio before training."],
+    ["Drift Monitoring (PSI & JSD)", "Reference profile built from 2,000 v2 train rows. Tracks text-length PSI, OOV rate, confidence PSI, and priority JSD."],
+    ["Model Registry & Rollback", "Atomic JSON manifest + MLflow alias sync with metric-delta promotion gate, optional smoke test, and deterministic rollback."],
+    ["Confidence Review Queue", "Routes low-confidence tickets to SQLite review queue; stores human label corrections and exports retraining rows."],
+    ["Duplicate Detection", "TF-IDF sparse cosine similarity index (5,000 v2 train rows) exposed via POST /similar with configurable threshold."],
+    ["Observability & CI", "Prometheus /metrics exposition, 9 MLflow benchmark runs, deterministic CI fixtures, ruff lint, and 80 automated tests."],
+  ];
+  document.getElementById("mlops-grid").innerHTML = mlopsItems.map(([t, d]) =>
+    `<div class="mlops-card"><strong>${t}</strong>${d}</div>`
+  ).join("");
+
+  const models = (REG && REG.models) ? REG.models : {};
+  const regRows = Object.entries(models).map(([name, entry]) => {
+    const champ = entry.champion;
+    const info = entry.versions && entry.versions[champ] ? entry.versions[champ] : {};
+    return `<tr>
+      <td><b>${name}</b></td>
+      <td><span class="badge badge-ok">${champ || "—"}</span></td>
+      <td>${info.backend || "—"}</td>
+      <td class="mono">${(info.split_sha256 || "").slice(0, 16)}&hellip;</td>
+      <td>${entry.previous_champion || "none"}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("registry-table").innerHTML = regRows
+    ? `<table><thead><tr><th>Target</th><th>Champion</th><th>Backend</th><th>Split SHA-256</th><th>Previous</th></tr></thead><tbody>${regRows}</tbody></table>`
+    : `<p style="color:var(--muted);font-size:13px;">No registry manifest loaded.</p>`;
+}
+
+renderKPIs();
+renderSplits();
+renderTaskSection();
+renderCategoryChart();
+renderEfficiency();
+renderMLOps();
+document.getElementById("report-footer").textContent =
+  `Generated from reports/v2-benchmark/benchmark_results.json · ${R.generated_at.slice(0, 19).replace("T", " ")} UTC · ${R.hardware.device_name} · PyTorch ${R.hardware.torch_version}`;
+</script>
+</body>
+</html>

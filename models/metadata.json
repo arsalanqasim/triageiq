@@ -19,16 +19,273 @@
       "ui_ux"
     ],
     "metrics": {
-      "macro_f1": 0.5977452697795226,
-      "micro_f1": 0.6752334718828992
+      "macro_f1": 0.5939767917838507,
+      "micro_f1": 0.67263972045256,
+      "tuned_macro_f1": 0.6308360429174229,
+      "tuned_micro_f1": 0.7045544034650216
     },
     "model_type": "TF-IDF + OneVsRest LogisticRegression",
-    "rows": 106909
+    "per_label_f1": {
+      "bug": 0.7814981755741576,
+      "build_ci_cd": 0.7715419501133787,
+      "compatibility": 0.6582247356774035,
+      "documentation": 0.60843144701861,
+      "feature_request": 0.7401218178978604,
+      "integration_api": 0.5963840081487141,
+      "maintenance_data": 0.4423076923076923,
+      "performance": 0.7027142551827313,
+      "question": 0.5684083358501963,
+      "security_access": 0.48598130841121495,
+      "setup_config": 0.4743169398907104,
+      "testing": 0.5911221395092363,
+      "ui_ux": 0.7798157523445929
+    },
+    "per_label_f1_default": {
+      "bug": 0.7830870096677408,
+      "build_ci_cd": 0.7580645161290323,
+      "compatibility": 0.6464902186421174,
+      "documentation": 0.5252311756935271,
+      "feature_request": 0.7374393430384472,
+      "integration_api": 0.5454545454545454,
+      "maintenance_data": 0.3969270166453265,
+      "performance": 0.6706565107000363,
+      "question": 0.5398587285570131,
+      "security_access": 0.4355885078776645,
+      "setup_config": 0.35864978902953587,
+      "testing": 0.5486688851913477,
+      "ui_ux": 0.7755820465637251
+    },
+    "rows": 106909,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 21378,
+        "train": 74788,
+        "validation": 10743
+      },
+      "sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"
+    },
+    "thresholds": {
+      "bug": 0.45,
+      "build_ci_cd": 0.65,
+      "compatibility": 0.55,
+      "documentation": 0.75,
+      "feature_request": 0.55,
+      "integration_api": 0.65,
+      "maintenance_data": 0.7,
+      "performance": 0.65,
+      "question": 0.6,
+      "security_access": 0.85,
+      "setup_config": 0.85,
+      "testing": 0.7,
+      "ui_ux": 0.55
+    }
+  },
+  "embeddings_category": {
+    "artifact": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\category_embed_model.joblib",
+    "dataset": "dataset/dataset_13_labels.csv",
+    "dataset_source": "GitHub Issues (sharjeelyunus/github-issues-dataset)",
+    "labels": [
+      "bug",
+      "build_ci_cd",
+      "compatibility",
+      "documentation",
+      "feature_request",
+      "integration_api",
+      "maintenance_data",
+      "performance",
+      "question",
+      "security_access",
+      "setup_config",
+      "testing",
+      "ui_ux"
+    ],
+    "max_length": 256,
+    "metrics": {
+      "macro_f1": 0.42889338724266335,
+      "micro_f1": 0.5032924360722105,
+      "tuned_macro_f1": 0.4873791867824781,
+      "tuned_micro_f1": 0.5877196905326237
+    },
+    "model_type": "Frozen MiniLM (sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) + LogisticRegression",
+    "per_label_f1": {
+      "bug": 0.7321011475576318,
+      "build_ci_cd": 0.5648064223747249,
+      "compatibility": 0.5185808779314491,
+      "documentation": 0.43765367053038284,
+      "feature_request": 0.6997530470803792,
+      "integration_api": 0.3253154574132492,
+      "maintenance_data": 0.24929884699283267,
+      "performance": 0.533500837520938,
+      "question": 0.48526366098454676,
+      "security_access": 0.3280067283431455,
+      "setup_config": 0.2748671222475323,
+      "testing": 0.49137931034482757,
+      "ui_ux": 0.6954022988505747
+    },
+    "per_label_f1_default": {
+      "bug": 0.7338624338624339,
+      "build_ci_cd": 0.533135509396637,
+      "compatibility": 0.4995172813284418,
+      "documentation": 0.30343569474004256,
+      "feature_request": 0.705014108964619,
+      "integration_api": 0.2901565995525727,
+      "maintenance_data": 0.186801199890919,
+      "performance": 0.46714944042132983,
+      "question": 0.4294845360824742,
+      "security_access": 0.18872017353579176,
+      "setup_config": 0.148854187791523,
+      "testing": 0.4000584026865236,
+      "ui_ux": 0.6894244659013153
+    },
+    "precision": "bf16",
+    "rows": 106909,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 21378,
+        "train": 74788,
+        "validation": 10743
+      },
+      "sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"
+    },
+    "thresholds": {
+      "bug": 0.45,
+      "build_ci_cd": 0.65,
+      "compatibility": 0.6,
+      "documentation": 0.75,
+      "feature_request": 0.6,
+      "integration_api": 0.65,
+      "maintenance_data": 0.7,
+      "performance": 0.75,
+      "question": 0.65,
+      "security_access": 0.85,
+      "setup_config": 0.85,
+      "testing": 0.75,
+      "ui_ux": 0.55
+    },
+    "training_seconds": 113.0
+  },
+  "embeddings_intent": {
+    "artifact": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\intent_embed_model.joblib",
+    "dataset": "dataset/intent_dataset.csv",
+    "dataset_source": "Bitext Customer Support LLM Chatbot Training Dataset",
+    "labels": [
+      "cancel_order",
+      "change_order",
+      "change_shipping_address",
+      "check_cancellation_fee",
+      "check_invoice",
+      "check_payment_methods",
+      "check_refund_policy",
+      "complaint",
+      "contact_customer_service",
+      "contact_human_agent",
+      "create_account",
+      "delete_account",
+      "delivery_options",
+      "delivery_period",
+      "edit_account",
+      "get_invoice",
+      "get_refund",
+      "newsletter_subscription",
+      "payment_issue",
+      "place_order",
+      "recover_password",
+      "registration_problems",
+      "review",
+      "set_up_shipping_address",
+      "switch_account",
+      "track_order",
+      "track_refund"
+    ],
+    "max_length": 256,
+    "metrics": {
+      "accuracy": 0.9912215166230856,
+      "macro_f1": 0.9912569541101844,
+      "weighted_f1": 0.9912211034623187
+    },
+    "model_type": "Frozen MiniLM (sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) + LogisticRegression",
+    "per_label_f1": {
+      "cancel_order": 0.9753694581280788,
+      "change_order": 0.9951923076923077,
+      "change_shipping_address": 0.9920844327176781,
+      "check_cancellation_fee": 1.0,
+      "check_invoice": 0.9950980392156863,
+      "check_payment_methods": 0.9978308026030369,
+      "check_refund_policy": 0.9945054945054945,
+      "complaint": 0.9936305732484076,
+      "contact_customer_service": 0.9931972789115646,
+      "contact_human_agent": 0.9952153110047847,
+      "create_account": 0.9722921914357683,
+      "delete_account": 0.980561555075594,
+      "delivery_options": 1.0,
+      "delivery_period": 0.9921259842519685,
+      "edit_account": 0.9941520467836257,
+      "get_invoice": 1.0,
+      "get_refund": 0.9822784810126582,
+      "newsletter_subscription": 1.0,
+      "payment_issue": 0.9953488372093023,
+      "place_order": 0.9951690821256038,
+      "recover_password": 1.0,
+      "registration_problems": 0.9872122762148338,
+      "review": 0.9947643979057592,
+      "set_up_shipping_address": 0.9975062344139651,
+      "switch_account": 0.9849246231155779,
+      "track_order": 0.9761273209549072,
+      "track_refund": 0.9793510324483776
+    },
+    "precision": "bf16",
+    "rows": 26872,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 5354,
+        "train": 18831,
+        "validation": 2687
+      },
+      "sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"
+    },
+    "training_seconds": 3.26
+  },
+  "embeddings_priority": {
+    "artifact": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\priority_embed_model.joblib",
+    "dataset": "dataset/priority_dataset.csv",
+    "dataset_source": "GitHub Issues severity labels",
+    "labels": [
+      "critical",
+      "high",
+      "low"
+    ],
+    "max_length": 256,
+    "metrics": {
+      "accuracy": 0.6584976525821596,
+      "macro_f1": 0.5842455434156353,
+      "weighted_f1": 0.676348753207728
+    },
+    "model_type": "Frozen MiniLM (sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) + LogisticRegression",
+    "per_label_f1": {
+      "critical": 0.8106436721539936,
+      "high": 0.4004711425206125,
+      "low": 0.5416218155722999
+    },
+    "precision": "bf16",
+    "rows": 106909,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 21300,
+        "train": 74880,
+        "validation": 10729
+      },
+      "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"
+    },
+    "training_seconds": 105.78
   },
   "intent": {
     "artifact": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\intent_model.joblib",
     "dataset": "dataset/intent_dataset.csv",
-    "dataset_source": "Bitext Customer Support LLM Chatbot Training Dataset (27 intents)",
+    "dataset_source": "Bitext Customer Support LLM Chatbot Training Dataset",
     "labels": [
       "cancel_order",
       "change_order",
@@ -59,31 +316,86 @@
       "track_refund"
     ],
     "metrics": {
-      "accuracy": 0.9787906976744186,
-      "macro_f1": 0.978785924669647
+      "accuracy": 0.9729174449010086,
+      "macro_f1": 0.9724078491510629,
+      "weighted_f1": 0.9729262797914772
     },
     "model_type": "TF-IDF + LogisticRegression",
-    "rows": 26872
+    "per_label_f1": {
+      "cancel_order": 0.9435897435897436,
+      "change_order": 0.9363636363636364,
+      "change_shipping_address": 0.9868766404199475,
+      "check_cancellation_fee": 0.9974025974025974,
+      "check_invoice": 0.8119891008174387,
+      "check_payment_methods": 0.9956521739130435,
+      "check_refund_policy": 0.9888888888888889,
+      "complaint": 0.9957627118644068,
+      "contact_customer_service": 0.9863636363636363,
+      "contact_human_agent": 0.9903846153846154,
+      "create_account": 0.9664082687338501,
+      "delete_account": 0.9914893617021276,
+      "delivery_options": 1.0,
+      "delivery_period": 0.9947643979057592,
+      "edit_account": 0.9883720930232558,
+      "get_invoice": 0.8186528497409327,
+      "get_refund": 0.9874686716791979,
+      "newsletter_subscription": 0.9973753280839895,
+      "payment_issue": 0.988399071925754,
+      "place_order": 0.9832134292565947,
+      "recover_password": 0.9948186528497409,
+      "registration_problems": 0.9796954314720813,
+      "review": 0.9973890339425587,
+      "set_up_shipping_address": 0.9924433249370277,
+      "switch_account": 0.972568578553616,
+      "track_order": 0.9835164835164835,
+      "track_refund": 0.9851632047477745
+    },
+    "rows": 26872,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 5354,
+        "train": 18831,
+        "validation": 2687
+      },
+      "sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"
+    }
   },
   "priority": {
     "artifact": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\priority_model.joblib",
     "dataset": "dataset/priority_dataset.csv",
-    "dataset_source": "GitHub Issues severity labels (Critical\u2192critical, Major\u2192high, Minor\u2192low)",
+    "dataset_source": "GitHub Issues severity labels",
     "labels": [
       "critical",
       "high",
       "low"
     ],
     "metrics": {
-      "accuracy": 0.6868861659339631,
-      "macro_f1": 0.6149179416865339
+      "accuracy": 0.6887793427230047,
+      "macro_f1": 0.6153101303789181,
+      "weighted_f1": 0.7052237826785346
     },
     "model_type": "TF-IDF + LogisticRegression",
-    "rows": 106909
+    "per_label_f1": {
+      "critical": 0.8323122702608087,
+      "high": 0.42261607588617073,
+      "low": 0.591002044989775
+    },
+    "rows": 106909,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 21300,
+        "train": 74880,
+        "validation": 10729
+      },
+      "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"
+    }
   },
   "transformer_category": {
     "artifact": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\category_final",
     "dataset": "dataset/dataset_13_labels.csv",
+    "dataset_source": "GitHub Issues (sharjeelyunus/github-issues-dataset)",
     "labels": [
       "bug",
       "build_ci_cd",
@@ -100,56 +412,195 @@
       "ui_ux"
     ],
     "metrics": {
-      "loss": 0.3595,
-      "macro_f1": 0.0,
-      "micro_f1": 0.0,
-      "runtime": 0.3582,
-      "samples_per_second": 279.189,
-      "steps_per_second": 11.168
+      "loss": 0.1909,
+      "macro_f1": 0.6278,
+      "micro_f1": 0.7251,
+      "runtime": 30.3912,
+      "samples_per_second": 703.426,
+      "steps_per_second": 5.528,
+      "tuned_macro_f1": 0.654,
+      "tuned_micro_f1": 0.735
     },
-    "model_type": "DistilBERT fine-tuned (distilbert-base-uncased)",
-    "rows": 500
+    "model_type": "Transformer fine-tuned (distilbert-base-uncased)",
+    "per_label_f1": {
+      "bug": 0.7991,
+      "build_ci_cd": 0.8102,
+      "compatibility": 0.6998,
+      "documentation": 0.6414,
+      "feature_request": 0.778,
+      "integration_api": 0.6047,
+      "maintenance_data": 0.4051,
+      "performance": 0.7202,
+      "question": 0.6063,
+      "security_access": 0.5297,
+      "setup_config": 0.4681,
+      "testing": 0.6408,
+      "ui_ux": 0.7981
+    },
+    "per_label_f1_default": {
+      "bug": 0.7838,
+      "build_ci_cd": 0.8078,
+      "compatibility": 0.6775,
+      "documentation": 0.6338,
+      "feature_request": 0.7744,
+      "integration_api": 0.5868,
+      "maintenance_data": 0.3462,
+      "performance": 0.7046,
+      "question": 0.5974,
+      "security_access": 0.4253,
+      "setup_config": 0.3929,
+      "testing": 0.6401,
+      "ui_ux": 0.7907
+    },
+    "precision": "bf16",
+    "rows": 106909,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 21378,
+        "train": 74788,
+        "validation": 10743
+      },
+      "sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"
+    },
+    "thresholds": {
+      "bug": 0.3,
+      "build_ci_cd": 0.3,
+      "compatibility": 0.3,
+      "documentation": 0.4,
+      "feature_request": 0.4,
+      "integration_api": 0.35,
+      "maintenance_data": 0.3,
+      "performance": 0.35,
+      "question": 0.4,
+      "security_access": 0.25,
+      "setup_config": 0.2,
+      "testing": 0.35,
+      "ui_ux": 0.3
+    },
+    "training_seconds": 1177.95
   },
   "transformer_intent": {
     "artifact": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\intent_final",
-    "dataset": "dataset/customer_support_tickets.csv",
+    "dataset": "dataset/intent_dataset.csv",
+    "dataset_source": "Bitext Customer Support LLM Chatbot Training Dataset",
     "labels": [
-      "billing_inquiry",
-      "cancellation_request",
-      "product_inquiry",
-      "refund_request",
-      "technical_issue"
+      "cancel_order",
+      "change_order",
+      "change_shipping_address",
+      "check_cancellation_fee",
+      "check_invoice",
+      "check_payment_methods",
+      "check_refund_policy",
+      "complaint",
+      "contact_customer_service",
+      "contact_human_agent",
+      "create_account",
+      "delete_account",
+      "delivery_options",
+      "delivery_period",
+      "edit_account",
+      "get_invoice",
+      "get_refund",
+      "newsletter_subscription",
+      "payment_issue",
+      "place_order",
+      "recover_password",
+      "registration_problems",
+      "review",
+      "set_up_shipping_address",
+      "switch_account",
+      "track_order",
+      "track_refund"
     ],
     "metrics": {
-      "accuracy": 0.2072,
-      "loss": 1.6094,
-      "macro_f1": 0.0687,
-      "runtime": 1.6609,
-      "samples_per_second": 1019.931,
-      "steps_per_second": 31.91
+      "accuracy": 0.9965,
+      "loss": 0.0177,
+      "macro_f1": 0.9966,
+      "runtime": 0.9172,
+      "samples_per_second": 5837.563,
+      "steps_per_second": 91.587,
+      "weighted_f1": 0.9965
     },
-    "model_type": "DistilBERT fine-tuned (distilbert-base-uncased)",
-    "rows": 8469
+    "model_type": "Transformer fine-tuned (distilbert-base-uncased)",
+    "per_label_f1": {
+      "cancel_order": 0.9853,
+      "change_order": 0.9834,
+      "change_shipping_address": 0.9974,
+      "check_cancellation_fee": 1.0,
+      "check_invoice": 1.0,
+      "check_payment_methods": 1.0,
+      "check_refund_policy": 1.0,
+      "complaint": 0.9979,
+      "contact_customer_service": 0.9977,
+      "contact_human_agent": 1.0,
+      "create_account": 0.9821,
+      "delete_account": 0.9958,
+      "delivery_options": 1.0,
+      "delivery_period": 1.0,
+      "edit_account": 1.0,
+      "get_invoice": 1.0,
+      "get_refund": 0.9975,
+      "newsletter_subscription": 1.0,
+      "payment_issue": 0.9953,
+      "place_order": 0.9951,
+      "recover_password": 1.0,
+      "registration_problems": 0.9848,
+      "review": 1.0,
+      "set_up_shipping_address": 0.9975,
+      "switch_account": 1.0,
+      "track_order": 0.9973,
+      "track_refund": 1.0
+    },
+    "precision": "bf16",
+    "rows": 26872,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 5354,
+        "train": 18831,
+        "validation": 2687
+      },
+      "sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"
+    },
+    "training_seconds": 91.54
   },
   "transformer_priority": {
     "artifact": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\priority_final",
-    "dataset": "dataset/customer_support_tickets.csv",
+    "dataset": "dataset/priority_dataset.csv",
+    "dataset_source": "GitHub Issues severity labels",
     "labels": [
       "critical",
       "high",
-      "low",
-      "medium"
+      "low"
     ],
     "metrics": {
-      "accuracy": 0.2473,
-      "loss": 1.387,
-      "macro_f1": 0.1195,
-      "runtime": 7.7935,
-      "samples_per_second": 217.36,
-      "steps_per_second": 6.801
+      "accuracy": 0.7779,
+      "loss": 0.5062,
+      "macro_f1": 0.6774,
+      "runtime": 31.609,
+      "samples_per_second": 673.859,
+      "steps_per_second": 10.535,
+      "weighted_f1": 0.7755
     },
-    "model_type": "DistilBERT fine-tuned (distilbert-base-uncased)",
-    "rows": 8469
+    "model_type": "Transformer fine-tuned (distilbert-base-uncased)",
+    "per_label_f1": {
+      "critical": 0.9056,
+      "high": 0.4388,
+      "low": 0.6878
+    },
+    "precision": "bf16",
+    "rows": 106909,
+    "split": {
+      "protocol": "triageiq-v2-sha256-text-70-10-20",
+      "rows": {
+        "test": 21300,
+        "train": 74880,
+        "validation": 10729
+      },
+      "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"
+    },
+    "training_seconds": 1310.86
   },
-  "updated_at": "2026-06-10T19:00:31.946660+00:00"
+  "updated_at": "2026-12-19T22:18:49.494343+00:00"
 }

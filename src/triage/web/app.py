@@ -11,8 +11,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pandas as pd
 import streamlit as st
 
-from triage.config import API_BASE_URL, APP_NAME, __version__
+from triage.config import (
+    API_BASE_URL,
+    APP_NAME,
+    PROJECT_ROOT,
+    QUEUE_DB_PATH,
+    REGISTRY_PATH,
+    REVIEW_CATEGORY_THRESHOLD,
+    REVIEW_INTENT_THRESHOLD,
+    REVIEW_PRIORITY_THRESHOLD,
+    __version__,
+)
 from triage.inference.predictor import TriagePredictor, validate_prediction_frame
+from triage.mlops.registry import ModelRegistry
+from triage.mlops.triage_queue import TriageQueueStore, route_prediction
 from triage.models.artifacts import read_metadata
 
 # Try importing the Transformer predictor (needs transformers + trained models)
@@ -243,17 +255,95 @@ if "prediction_history" not in st.session_state:
 PRIORITY_CONFIG = {
     "critical": {"icon": "🔴", "gradient": "grad-rose"},
     "high":     {"icon": "🟠", "gradient": "grad-amber"},
-    "medium":   {"icon": "🟡", "gradient": "grad-violet"},
     "low":      {"icon": "🟢", "gradient": "grad-cyan"},
+    # Legacy fallback for v1 artifacts
+    "medium":   {"icon": "🟡", "gradient": "grad-violet"},
 }
 
 INTENT_ICONS = {
+    "cancel_order": "🛑",
+    "change_order": "✏️",
+    "change_shipping_address": "📍",
+    "check_cancellation_fee": "🧾",
+    "check_invoice": "📄",
+    "check_payment_methods": "💳",
+    "check_refund_policy": "📜",
+    "complaint": "⚠️",
+    "contact_customer_service": "🎧",
+    "contact_human_agent": "🧑‍💼",
+    "create_account": "🆕",
+    "delete_account": "🗑️",
+    "delivery_options": "🚚",
+    "delivery_period": "⏱️",
+    "edit_account": "👤",
+    "get_invoice": "📥",
+    "get_refund": "💰",
+    "newsletter_subscription": "📧",
+    "payment_issue": "💳",
+    "place_order": "🛒",
+    "recover_password": "🔑",
+    "registration_problems": "🔒",
+    "review": "⭐",
+    "set_up_shipping_address": "📦",
+    "switch_account": "🔄",
+    "track_order": "📡",
+    "track_refund": "💸",
+    # Legacy v1 keys
     "technical_issue": "🛠️",
     "billing_inquiry": "💳",
     "cancellation_request": "❌",
     "product_inquiry": "📦",
     "refund_request": "💰",
 }
+
+REVIEW_THRESHOLDS = {
+    "priority": REVIEW_PRIORITY_THRESHOLD,
+    "intent": REVIEW_INTENT_THRESHOLD,
+    "category": REVIEW_CATEGORY_THRESHOLD,
+}
+BENCHMARK_RESULTS_PATH = PROJECT_ROOT / "reports" / "v2-benchmark" / "benchmark_results.json"
+
+
+def _get_queue_store() -> TriageQueueStore:
+    return TriageQueueStore(QUEUE_DB_PATH)
+
+
+def _format_benchmark_rows(raw_data: object) -> list[dict]:
+    """Normalize benchmark_results.json into tabular display rows."""
+    rows: list[dict] = []
+    if isinstance(raw_data, list):
+        return [r for r in raw_data if isinstance(r, dict)]
+    if not isinstance(raw_data, dict):
+        return rows
+    models = raw_data.get("models")
+    if isinstance(models, dict):
+        for model_name, targets in models.items():
+            if not isinstance(targets, dict):
+                continue
+            for target_name, metrics in targets.items():
+                if not isinstance(metrics, dict):
+                    continue
+                row = {"Model": model_name, "Target": target_name}
+                for key, val in metrics.items():
+                    row[key.replace("_", " ").title()] = (
+                        f"{val:.4f}" if isinstance(val, float) else val
+                    )
+                rows.append(row)
+        return rows
+    results = raw_data.get("results")
+    if isinstance(results, list):
+        return [r for r in results if isinstance(r, dict)]
+    for target_name, entries in raw_data.items():
+        if isinstance(entries, dict):
+            for model_name, metrics in entries.items():
+                if isinstance(metrics, dict):
+                    row = {"Target": target_name, "Model": model_name}
+                    for key, val in metrics.items():
+                        row[key.replace("_", " ").title()] = (
+                            f"{val:.4f}" if isinstance(val, float) else val
+                        )
+                    rows.append(row)
+    return rows
 
 
 def confidence_bar(value: float, gradient: str = "grad-indigo") -> str:
@@ -299,7 +389,10 @@ def predictions_to_frame(source: pd.DataFrame, predictions: list[dict]) -> pd.Da
 # ---------------------------------------------------------------------------
 # Hero header
 # ---------------------------------------------------------------------------
-st.markdown('<div class="hero-badge">🎯 AI-Powered Classifier</div>', unsafe_allow_html=True)
+st.markdown(
+    f'<div class="hero-badge">🎯 AI-Powered Classifier · v{__version__}</div>',
+    unsafe_allow_html=True,
+)
 st.markdown(f'<div class="hero-title">{APP_NAME}</div>', unsafe_allow_html=True)
 st.markdown(
     '<div class="hero-subtitle">'
@@ -394,14 +487,22 @@ with st.sidebar:
         st.caption(f"Trained on **{rows:,}** rows" if isinstance(rows, int) else f"Rows: {rows}")
         metrics = info.get("metrics", {})
         if metrics:
-            cols = st.columns(len(metrics))
-            for col, (k, v) in zip(cols, metrics.items()):
-                with col:
+            cols = st.columns(min(len(metrics), 3))
+            for idx, (k, v) in enumerate(metrics.items()):
+                if not isinstance(v, (int, float)):
+                    continue
+                with cols[idx % len(cols)]:
                     st.markdown(
                         f'<div class="sidebar-label">{k.replace("_", " ")}</div>'
                         f'<div class="sidebar-metric">{v:.2f}</div>',
                         unsafe_allow_html=True,
                     )
+        split_info = info.get("split", {})
+        split_sha = split_info.get("sha256") if isinstance(split_info, dict) else None
+        if split_sha:
+            st.caption(f"Split SHA-256: `{split_sha[:12]}…`")
+        if info.get("tuned_thresholds"):
+            st.caption("Validation-tuned category thresholds active")
         st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
 
     if metadata.get("updated_at"):
@@ -420,11 +521,12 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 # Main tabs
 # ---------------------------------------------------------------------------
-tab_single, tab_batch, tab_analytics, tab_api = st.tabs([
+tab_single, tab_batch, tab_analytics, tab_api, tab_mlops = st.tabs([
     "🔍  Single Ticket",
     "📁  CSV Upload",
     "📊  Analytics",
     "🌐  REST API",
+    "🧪  Review Queue & MLOps",
 ])
 
 # ── Single ticket ─────────────────────────────────────────────────────────────
@@ -456,6 +558,18 @@ with tab_single:
             cat = prediction["category"]
             pri = prediction["priority"]
             intent = prediction["intent"]
+            needs_review, review_reasons = route_prediction(prediction, REVIEW_THRESHOLDS)
+            queue_ticket_id = None
+            try:
+                queue_ticket_id = _get_queue_store().enqueue(
+                    title=title,
+                    body=body,
+                    prediction=prediction,
+                    needs_review=needs_review,
+                    review_reasons=review_reasons,
+                )
+            except Exception:  # noqa: BLE001
+                queue_ticket_id = None
 
             # Store in session history
             st.session_state.prediction_history.append({
@@ -466,8 +580,21 @@ with tab_single:
                 "intent": intent["label"],
                 "intent_conf": intent["confidence"],
                 "top_category": cat[0]["label"] if cat else "—",
+                "needs_review": needs_review,
                 "latency_ms": latency_ms,
             })
+
+            if needs_review:
+                reason_text = ", ".join(review_reasons) if review_reasons else "Low confidence"
+                st.warning(
+                    f"🧑‍💼 **Needs Human Review** — {reason_text}"
+                    + (f" (Queue ID: #{queue_ticket_id})" if queue_ticket_id is not None else "")
+                )
+            else:
+                st.success(
+                    "✅ **Auto-Triaged** — all targets cleared review confidence thresholds."
+                    + (f" (Queue ID: #{queue_ticket_id})" if queue_ticket_id is not None else "")
+                )
 
             pri_cfg = PRIORITY_CONFIG.get(pri["label"], {"icon": "🔵", "gradient": "grad-indigo"})
             int_icon = INTENT_ICONS.get(intent["label"], "🎯")
@@ -703,6 +830,132 @@ print(prediction["intent"]["label"])     # e.g. "technical_issue"
         st.link_button("📖 Swagger UI (Interactive)", f"{API_BASE_URL}/docs", use_container_width=True)
     with col2:
         st.link_button("📄 ReDoc (Documentation)", f"{API_BASE_URL}/redoc", use_container_width=True)
+
+# ── Review Queue & MLOps ─────────────────────────────────────────────────────
+with tab_mlops:
+    st.markdown("### 🧪 Human-in-the-Loop Review Queue")
+    queue_store = _get_queue_store()
+    try:
+        summary = queue_store.metrics_summary()
+        stat_cols = st.columns(max(1, min(len(summary), 4)))
+        for idx, (metric_key, metric_val) in enumerate(summary.items()):
+            if idx >= 4:
+                break
+            with stat_cols[idx]:
+                display_val = (
+                    f"{metric_val:.2f}" if isinstance(metric_val, float) else str(metric_val)
+                )
+                st.markdown(
+                    f'<div class="stat-card">'
+                    f'<div class="stat-value">{display_val}</div>'
+                    f'<div class="stat-label">{metric_key.replace("_", " ")}</div>'
+                    f"</div>",
+                    unsafe_allow_html=True,
+                )
+
+        status_choice = st.selectbox(
+            "Filter queue status",
+            options=["all", "pending_review", "auto_triaged", "reviewed"],
+            index=0,
+            key="mlops_queue_filter",
+        )
+        filter_val = None if status_choice == "all" else status_choice
+        items = queue_store.list_items(status=filter_val, limit=50)
+        if items:
+            queue_rows = []
+            for item in items:
+                queue_rows.append(
+                    {
+                        "ID": item.get("id"),
+                        "Status": item.get("status", ""),
+                        "Needs Review": item.get("needs_review", False),
+                        "Title": str(item.get("title", ""))[:60],
+                        "Priority": item.get("predicted_priority", ""),
+                        "Intent": item.get("predicted_intent", ""),
+                        "Reasons": ", ".join(item.get("review_reasons") or []),
+                    }
+                )
+            st.dataframe(pd.DataFrame(queue_rows), use_container_width=True, height=280)
+
+            with st.form("feedback_form"):
+                st.markdown("#### Submit Review Feedback")
+                ticket_ids = [
+                    int(item["id"]) for item in items if item.get("id") is not None
+                ]
+                selected_id = st.selectbox("Queue Ticket ID", options=ticket_ids)
+                fb_col1, fb_col2 = st.columns(2)
+                with fb_col1:
+                    corr_priority = st.selectbox(
+                        "Corrected Priority",
+                        options=["", "critical", "high", "low"],
+                    )
+                    corr_intent = st.text_input("Corrected Intent (optional)")
+                with fb_col2:
+                    corr_category = st.text_input(
+                        "Corrected Categories (comma-separated, optional)"
+                    )
+                    reviewer = st.text_input("Reviewer", value="operator")
+                notes = st.text_area("Notes", height=80)
+                submitted = st.form_submit_button("💾  Save Feedback")
+                if submitted:
+                    cats = (
+                        [c.strip() for c in corr_category.split(",") if c.strip()]
+                        if corr_category.strip()
+                        else None
+                    )
+                    try:
+                        queue_store.submit_feedback(
+                            ticket_id=int(selected_id),
+                            corrected_category=cats,
+                            corrected_priority=corr_priority or None,
+                            corrected_intent=corr_intent.strip() or None,
+                            reviewer=reviewer.strip() or "operator",
+                            notes=notes.strip(),
+                        )
+                        st.success(f"Feedback saved for ticket #{selected_id}.")
+                        st.rerun()
+                    except Exception as exc:  # noqa: BLE001
+                        st.error(f"Could not save feedback: {exc}")
+        else:
+            st.info(
+                "No tickets in the review queue yet. "
+                "Classify a ticket in the **Single Ticket** tab to populate it."
+            )
+    except Exception as exc:  # noqa: BLE001
+        st.info(f"Review queue unavailable: {exc}")
+
+    st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
+    st.markdown("### 📈 V2 3-Way Benchmark Comparison")
+    if BENCHMARK_RESULTS_PATH.exists():
+        try:
+            bench_data = json.loads(BENCHMARK_RESULTS_PATH.read_text(encoding="utf-8"))
+            bench_rows = _format_benchmark_rows(bench_data)
+            if bench_rows:
+                st.dataframe(pd.DataFrame(bench_rows), use_container_width=True)
+            else:
+                st.json(bench_data)
+        except Exception as exc:  # noqa: BLE001
+            st.warning(f"Could not load benchmark results: {exc}")
+    else:
+        st.info(
+            "Benchmark report not generated yet. Run `python scripts/benchmark_v2.py` "
+            "to populate `reports/v2-benchmark/benchmark_results.json`."
+        )
+
+    st.markdown('<div class="divider"></div>', unsafe_allow_html=True)
+    st.markdown("### 🗃️ Model Registry Status")
+    if REGISTRY_PATH.exists():
+        try:
+            registry = ModelRegistry(REGISTRY_PATH)
+            listed = registry.list_models()
+            st.json(listed)
+        except Exception as exc:  # noqa: BLE001
+            st.warning(f"Could not load model registry: {exc}")
+    else:
+        st.info(
+            f"No model registry manifest found at `{REGISTRY_PATH}` yet. "
+            "Register trained models to view active versions here."
+        )
 
 # ---------------------------------------------------------------------------
 # Footer

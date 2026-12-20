@@ -1,0 +1,244 @@
+{
+  "models": {
+    "category": {
+      "champion": "v2-transformer",
+      "history": [
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.716303+00:00",
+          "version": "v2-tfidf"
+        },
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.718708+00:00",
+          "version": "v2-embeddings"
+        },
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.720890+00:00",
+          "version": "v2-transformer"
+        },
+        {
+          "event": "promote",
+          "metric_key": "tuned_macro_f1",
+          "previous_champion": null,
+          "reason": "Promoted 'v2-transformer' on metric 'tuned_macro_f1' (0.654065).",
+          "timestamp": "2026-12-19T22:22:44.723001+00:00",
+          "version": "v2-transformer"
+        }
+      ],
+      "previous_champion": null,
+      "versions": {
+        "v2-embeddings": {
+          "alias": "challenger",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\category_embed_model.joblib",
+          "backend": "embeddings",
+          "metrics": {
+            "macro_f1": 0.42893,
+            "micro_f1": 0.503334,
+            "tuned_macro_f1": 0.487338,
+            "tuned_micro_f1": 0.587671
+          },
+          "name": "category",
+          "registered_at": "2026-12-19T22:22:44.718701+00:00",
+          "split_sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f",
+          "version": "v2-embeddings"
+        },
+        "v2-tfidf": {
+          "alias": "challenger",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\category_model.joblib",
+          "backend": "tfidf",
+          "metrics": {
+            "macro_f1": 0.593977,
+            "micro_f1": 0.67264,
+            "tuned_macro_f1": 0.630836,
+            "tuned_micro_f1": 0.704554
+          },
+          "name": "category",
+          "registered_at": "2026-12-19T22:22:44.716277+00:00",
+          "split_sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f",
+          "version": "v2-tfidf"
+        },
+        "v2-transformer": {
+          "alias": "champion",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\category_final",
+          "backend": "transformer",
+          "metrics": {
+            "macro_f1": 0.627862,
+            "micro_f1": 0.725164,
+            "tuned_macro_f1": 0.654065,
+            "tuned_micro_f1": 0.734942
+          },
+          "name": "category",
+          "registered_at": "2026-12-19T22:22:44.720884+00:00",
+          "split_sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f",
+          "version": "v2-transformer"
+        }
+      }
+    },
+    "intent": {
+      "champion": "v2-transformer",
+      "history": [
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.734105+00:00",
+          "version": "v2-tfidf"
+        },
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.736648+00:00",
+          "version": "v2-embeddings"
+        },
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.739216+00:00",
+          "version": "v2-transformer"
+        },
+        {
+          "event": "promote",
+          "metric_key": "macro_f1",
+          "previous_champion": null,
+          "reason": "Promoted 'v2-transformer' on metric 'macro_f1' (0.996362).",
+          "timestamp": "2026-12-19T22:22:44.741616+00:00",
+          "version": "v2-transformer"
+        }
+      ],
+      "previous_champion": null,
+      "versions": {
+        "v2-embeddings": {
+          "alias": "challenger",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\intent_embed_model.joblib",
+          "backend": "embeddings",
+          "metrics": {
+            "accuracy": 0.991222,
+            "macro_f1": 0.991257,
+            "weighted_f1": 0.991221
+          },
+          "name": "intent",
+          "registered_at": "2026-12-19T22:22:44.736638+00:00",
+          "split_sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf",
+          "version": "v2-embeddings"
+        },
+        "v2-tfidf": {
+          "alias": "challenger",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\intent_model.joblib",
+          "backend": "tfidf",
+          "metrics": {
+            "accuracy": 0.972917,
+            "macro_f1": 0.972408,
+            "weighted_f1": 0.972926
+          },
+          "name": "intent",
+          "registered_at": "2026-12-19T22:22:44.734100+00:00",
+          "split_sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf",
+          "version": "v2-tfidf"
+        },
+        "v2-transformer": {
+          "alias": "champion",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\intent_final",
+          "backend": "transformer",
+          "metrics": {
+            "accuracy": 0.996264,
+            "macro_f1": 0.996362,
+            "weighted_f1": 0.996264
+          },
+          "name": "intent",
+          "registered_at": "2026-12-19T22:22:44.739211+00:00",
+          "split_sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf",
+          "version": "v2-transformer"
+        }
+      }
+    },
+    "priority": {
+      "champion": "v2-transformer",
+      "history": [
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.725372+00:00",
+          "version": "v2-tfidf"
+        },
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.727453+00:00",
+          "version": "v2-embeddings"
+        },
+        {
+          "alias": "challenger",
+          "event": "register",
+          "previous_champion": null,
+          "timestamp": "2026-12-19T22:22:44.729735+00:00",
+          "version": "v2-transformer"
+        },
+        {
+          "event": "promote",
+          "metric_key": "macro_f1",
+          "previous_champion": null,
+          "reason": "Promoted 'v2-transformer' on metric 'macro_f1' (0.676877).",
+          "timestamp": "2026-12-19T22:22:44.731869+00:00",
+          "version": "v2-transformer"
+        }
+      ],
+      "previous_champion": null,
+      "versions": {
+        "v2-embeddings": {
+          "alias": "challenger",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\embeddings\\priority_embed_model.joblib",
+          "backend": "embeddings",
+          "metrics": {
+            "accuracy": 0.658404,
+            "macro_f1": 0.58414,
+            "weighted_f1": 0.676266
+          },
+          "name": "priority",
+          "registered_at": "2026-12-19T22:22:44.727448+00:00",
+          "split_sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7",
+          "version": "v2-embeddings"
+        },
+        "v2-tfidf": {
+          "alias": "challenger",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\priority_model.joblib",
+          "backend": "tfidf",
+          "metrics": {
+            "accuracy": 0.688779,
+            "macro_f1": 0.61531,
+            "weighted_f1": 0.705224
+          },
+          "name": "priority",
+          "registered_at": "2026-12-19T22:22:44.725368+00:00",
+          "split_sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7",
+          "version": "v2-tfidf"
+        },
+        "v2-transformer": {
+          "alias": "champion",
+          "artifact_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\transformer\\priority_final",
+          "backend": "transformer",
+          "metrics": {
+            "accuracy": 0.777653,
+            "macro_f1": 0.676877,
+            "weighted_f1": 0.775191
+          },
+          "name": "priority",
+          "registered_at": "2026-12-19T22:22:44.729729+00:00",
+          "split_sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7",
+          "version": "v2-transformer"
+        }
+      }
+    }
+  }
+}

@@ -11,13 +11,13 @@ Domain-specific stop words are applied on top of sklearn's English list.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
-from sklearn.model_selection import train_test_split
 from sklearn.multiclass import OneVsRestClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import MultiLabelBinarizer
@@ -25,6 +25,7 @@ from sklearn.preprocessing import MultiLabelBinarizer
 from triage.config import (
     CATEGORY_MODEL_PATH,
     INTENT_MODEL_PATH,
+    MLFLOW_TRACKING_URI,
     PRIORITY_MODEL_PATH,
 )
 from triage.data.loaders import (
@@ -32,6 +33,7 @@ from triage.data.loaders import (
     load_intent_training_data,
     load_priority_training_data,
 )
+from triage.data.splits import split_rows  # noqa: E402
 from triage.models.artifacts import save_model, write_metadata
 
 
@@ -82,11 +84,66 @@ def _vectorizer() -> TfidfVectorizer:
     )
 
 
-def _split_size(rows: int) -> float | int:
-    return 0.2 if rows >= 50 else max(1, min(5, rows // 5))
+def tune_multilabel_thresholds(
+    y_true: np.ndarray,
+    probs: np.ndarray,
+    labels: list[str],
+    grid: np.ndarray | None = None,
+) -> dict[str, float]:
+    """Tune per-label decision thresholds strictly on validation probabilities."""
+    if grid is None:
+        grid = np.arange(0.15, 0.86, 0.05)
+    thresholds: dict[str, float] = {}
+    for idx, label in enumerate(labels):
+        best_t = 0.50
+        best_f1 = -1.0
+        col_true = y_true[:, idx]
+        col_prob = probs[:, idx]
+        for t in grid:
+            t_val = round(float(t), 2)
+            preds = (col_prob >= t_val).astype(int)
+            score = float(f1_score(col_true, preds, zero_division=0))
+            if score > best_f1 + 1e-12 or (
+                abs(score - best_f1) <= 1e-12 and abs(t_val - 0.50) < abs(best_t - 0.50)
+            ):
+                best_f1 = score
+                best_t = t_val
+        thresholds[str(label)] = best_t
+    return thresholds
 
 
-# ── Category (multi-label) ────────────────────────────────────────────────────
+def _maybe_log_mlflow(
+    target: str,
+    model_type: str,
+    metrics: dict[str, float],
+    params: dict[str, object],
+    artifact_path: Path,
+    provenance: dict[str, object],
+) -> None:
+    if os.environ.get("TRIAGEIQ_MLFLOW_TRAIN") != "1":
+        return
+    try:
+        import mlflow
+
+        mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+        mlflow.set_experiment("triageiq_v2_benchmark")
+        with mlflow.start_run(run_name=f"tfidf_{target}"):
+            mlflow.log_params(
+                {
+                    "family": "tfidf",
+                    "target": target,
+                    "model_type": model_type,
+                    "dataset": provenance.get("dataset", ""),
+                    "split_sha256": (provenance.get("split") or {}).get("sha256", ""),
+                    **params,
+                }
+            )
+            mlflow.log_metrics({k: float(v) for k, v in metrics.items()})
+            if artifact_path.exists():
+                mlflow.log_param("artifact_path", str(artifact_path))
+    except Exception as exc:  # pragma: no cover - optional tracking
+        print(f"[WARN] MLflow logging skipped for {target}: {exc}")
+
 
 def train_category(limit: int | None = None, path: Path = CATEGORY_MODEL_PATH) -> TrainingResult:
     """
@@ -96,15 +153,14 @@ def train_category(limit: int | None = None, path: Path = CATEGORY_MODEL_PATH) -
             maintenance_data, setup_config, security_access
     """
     df = load_category_training_data(limit=limit)
+    train, validation, test, provenance = split_rows(df, "category")
     mlb = MultiLabelBinarizer()
-    y = mlb.fit_transform(df["labels"])
+    x_train, x_val, x_test = train["text"], validation["text"], test["text"]
+    y_train = mlb.fit_transform(train["labels"])
+    y_val = mlb.transform(validation["labels"])
+    y_test = mlb.transform(test["labels"])
+    labels = list(mlb.classes_)
 
-    x_train, x_test, y_train, y_test = train_test_split(
-        df["text"],
-        y,
-        test_size=_split_size(len(df)),
-        random_state=42,
-    )
     pipe = Pipeline(
         [
             ("tfidf", _vectorizer()),
@@ -117,16 +173,39 @@ def train_category(limit: int | None = None, path: Path = CATEGORY_MODEL_PATH) -
         ]
     )
     pipe.fit(x_train, y_train)
-    y_pred = pipe.predict(x_test)
 
-    artifact = {"pipeline": pipe, "label_binarizer": mlb, "target": "category"}
+    val_probs = pipe.predict_proba(x_val)
+    thresholds = tune_multilabel_thresholds(y_val, val_probs, labels)
+
+    test_probs = pipe.predict_proba(x_test)
+    y_pred_default = (test_probs >= 0.5).astype(int)
+    thresh_vec = np.array([thresholds[lbl] for lbl in labels], dtype=float)
+    y_pred_tuned = (test_probs >= thresh_vec).astype(int)
+
+    per_label_default = {
+        str(lbl): float(score)
+        for lbl, score in zip(labels, f1_score(y_test, y_pred_default, average=None, zero_division=0))
+    }
+    per_label_tuned = {
+        str(lbl): float(score)
+        for lbl, score in zip(labels, f1_score(y_test, y_pred_tuned, average=None, zero_division=0))
+    }
+
+    artifact = {
+        "pipeline": pipe,
+        "label_binarizer": mlb,
+        "target": "category",
+        "thresholds": thresholds,
+    }
     save_model(artifact, path)
 
     metrics = {
-        "micro_f1": float(f1_score(y_test, y_pred, average="micro", zero_division=0)),
-        "macro_f1": float(f1_score(y_test, y_pred, average="macro", zero_division=0)),
+        "micro_f1": float(f1_score(y_test, y_pred_default, average="micro", zero_division=0)),
+        "macro_f1": float(f1_score(y_test, y_pred_default, average="macro", zero_division=0)),
+        "tuned_micro_f1": float(f1_score(y_test, y_pred_tuned, average="micro", zero_division=0)),
+        "tuned_macro_f1": float(f1_score(y_test, y_pred_tuned, average="macro", zero_division=0)),
     }
-    result = TrainingResult("category", path, len(df), list(mlb.classes_), metrics)
+    result = TrainingResult("category", path, len(df), labels, metrics)
     write_metadata(
         {
             "category": {
@@ -135,10 +214,20 @@ def train_category(limit: int | None = None, path: Path = CATEGORY_MODEL_PATH) -
                 "rows": result.rows,
                 "labels": result.labels,
                 "metrics": metrics,
-                "dataset": "dataset/dataset_13_labels.csv",
-                "dataset_source": "GitHub Issues (sharjeelyunus/github-issues-dataset)",
+                "per_label_f1": per_label_tuned,
+                "per_label_f1_default": per_label_default,
+                "thresholds": thresholds,
+                **provenance,
             }
         }
+    )
+    _maybe_log_mlflow(
+        "category",
+        "TF-IDF + OneVsRest LogisticRegression",
+        metrics,
+        {"max_features": 50_000, "ngram_range": "(1,2)", "class_weight": "balanced"},
+        path,
+        provenance,
     )
     return result
 
@@ -149,20 +238,13 @@ def train_single_label(
     target: str,
     loader,
     path: Path,
-    dataset_name: str,
-    dataset_source: str,
     limit: int | None = None,
 ) -> TrainingResult:
     df = loader(limit=limit)
-    labels = sorted(df["label"].unique())
-    stratify = df["label"] if df["label"].value_counts().min() >= 2 else None
-    x_train, x_test, y_train, y_test = train_test_split(
-        df["text"],
-        df["label"],
-        test_size=_split_size(len(df)),
-        random_state=42,
-        stratify=stratify,
-    )
+    train, _, test, provenance = split_rows(df, target)
+    x_train, x_test = train["text"], test["text"]
+    y_train, y_test = train["label"], test["label"]
+    labels = sorted(y_train.unique())
     pipe = Pipeline(
         [
             ("tfidf", _vectorizer()),
@@ -173,9 +255,17 @@ def train_single_label(
     y_pred = pipe.predict(x_test)
     save_model({"pipeline": pipe, "labels": labels, "target": target}, path)
 
+    per_label = {
+        str(lbl): float(score)
+        for lbl, score in zip(
+            labels,
+            f1_score(y_test, y_pred, labels=labels, average=None, zero_division=0),
+        )
+    }
     metrics = {
         "accuracy": float(accuracy_score(y_test, y_pred)),
         "macro_f1": float(f1_score(y_test, y_pred, average="macro", zero_division=0)),
+        "weighted_f1": float(f1_score(y_test, y_pred, average="weighted", zero_division=0)),
     }
     result = TrainingResult(target, path, len(df), labels, metrics)
     write_metadata(
@@ -186,10 +276,18 @@ def train_single_label(
                 "rows": result.rows,
                 "labels": result.labels,
                 "metrics": metrics,
-                "dataset": dataset_name,
-                "dataset_source": dataset_source,
+                "per_label_f1": per_label,
+                **provenance,
             }
         }
+    )
+    _maybe_log_mlflow(
+        target,
+        "TF-IDF + LogisticRegression",
+        metrics,
+        {"max_features": 50_000, "ngram_range": "(1,2)", "class_weight": "balanced"},
+        path,
+        provenance,
     )
     return result
 
@@ -199,8 +297,6 @@ def train_priority(limit: int | None = None, path: Path = PRIORITY_MODEL_PATH) -
         "priority",
         load_priority_training_data,
         path,
-        dataset_name="dataset/priority_dataset.csv",
-        dataset_source="GitHub Issues severity labels (Critical→critical, Major→high, Minor→low)",
         limit=limit,
     )
 
@@ -210,8 +306,6 @@ def train_intent(limit: int | None = None, path: Path = INTENT_MODEL_PATH) -> Tr
         "intent",
         load_intent_training_data,
         path,
-        dataset_name="dataset/intent_dataset.csv",
-        dataset_source="Bitext Customer Support LLM Chatbot Training Dataset (27 intents)",
         limit=limit,
     )
 

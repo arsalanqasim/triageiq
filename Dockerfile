@@ -23,7 +23,7 @@ FROM python:3.11-slim AS runtime
 LABEL maintainer="Arsalan Qasim"
 LABEL org.opencontainers.image.title="TriageIQ API"
 LABEL org.opencontainers.image.description="AI-powered support ticket classification REST API"
-LABEL org.opencontainers.image.version="1.0.0"
+LABEL org.opencontainers.image.version="2.0.0"
 
 WORKDIR /app
 

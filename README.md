@@ -1,308 +1,174 @@
 <div align="center">
 
-# 🎯 TriageIQ
+# 🎯 TriageIQ v2
 
-### AI-Powered Support Ticket Classifier
+### Leakage-Free NLP Ticket Classification & MLOps Platform
 
-*Automatically classify support tickets by **Category**, **Priority**, and **Intent** using Machine Learning*
+*Classify support tickets by **Category**, **Priority**, and **Intent** — with 3-way model benchmarking, drift monitoring, gated model registry & rollback, human-in-the-loop review, and Prometheus observability.*
 
 [![CI](https://github.com/arsalanqasim/triageiq/actions/workflows/ci.yml/badge.svg)](https://github.com/arsalanqasim/triageiq/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11-blue?logo=python)](https://www.python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688?logo=fastapi)](https://fastapi.tiangolo.com)
+[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.13-blue?logo=python)](https://www.python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-2.0.0-009688?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.36-FF4B4B?logo=streamlit)](https://streamlit.io)
-[![MLflow](https://img.shields.io/badge/MLflow-2.13-0194E2?logo=mlflow)](https://mlflow.org)
+[![MLflow](https://img.shields.io/badge/MLflow-3.13-0194E2?logo=mlflow)](https://mlflow.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
+
+**[Interactive Benchmark Dashboard](reports/v2-benchmark/dashboard.html)** ([raw HTML download](https://raw.githubusercontent.com/arsalanqasim/triageiq/main/reports/v2-benchmark/dashboard.html)) · [Model Card](docs/MODEL_CARD.md) · [v1 → v2 Upgrade Log](docs/V2_UPGRADE.md) · [Benchmark JSON](reports/v2-benchmark/benchmark_results.json)
 
 </div>
 
 ---
 
-## ✨ What Is TriageIQ?
+## ✨ What Is TriageIQ v2?
 
-**TriageIQ** is an end-to-end ML system that takes raw support ticket text and instantly predicts:
+**TriageIQ** takes raw support tickets and predicts:
 
-| Output | Example |
-|--------|---------|
-| 🏷️ **Category** | `bug`, `feature_request`, `build_ci_cd` (multi-label) |
-| ⚡ **Priority** | `critical` / `high` / `medium` / `low` |
-| 🎯 **Intent** | `technical_issue`, `billing_inquiry`, `refund_request` … |
+| Output | Task | Dataset |
+|--------|------|---------|
+| 🏷️ **Category** | Multi-label (13 classes: `bug`, `build_ci_cd`, `security_access`, …) | GitHub Issues (`106,909` rows) |
+| ⚡ **Priority** | Single-label (3 classes: `critical` / `high` / `low`) | GitHub Issues severity (`106,909` rows) |
+| 🎯 **Intent** | Single-label (27 customer support classes) | Bitext Customer Support (`26,872` rows) |
 
-**Key highlights for recruiters:**
-- ✅ **Full REST API** (FastAPI + Swagger UI + API Key auth)
-- ✅ **Interactive Web UI** (Streamlit with analytics dashboard)
-- ✅ **Dual ML backends** — TF-IDF baseline + DistilBERT transformer
-- ✅ **MLflow experiment tracking** in notebooks AND live API inference logging
-- ✅ **CI/CD pipeline** (GitHub Actions — lint + test on every push)
-- ✅ **Docker support** (multi-stage Dockerfile + docker-compose)
-- ✅ **Production-grade test suite** (pytest + httpx async API tests)
+**Key v2 engineering highlights:**
+- ✅ **Leakage-free shared holdout** (`triageiq-v2-sha256-text-70-10-20`): repaired v1 test-set checkpoint selection leakage and grouped 2,598 exact normalized duplicates in Bitext intent so all 3 model families compete on identical locked SHA-256 test splits.
+- ✅ **3-way benchmark with 95% bootstrap CIs**: TF-IDF + LogReg vs. frozen `paraphrase-multilingual-MiniLM-L12-v2` embeddings vs. fine-tuned `DistilBERT` (`bf16` on RTX 4060).
+- ✅ **Validation-only threshold tuning**: per-label category cutoffs tuned strictly on `validation`, boosting rare labels (`security_access` `0.425 → 0.532`, `setup_config` `0.393 → 0.468`, `maintenance_data` `0.344 → 0.405`).
+- ✅ **Dual-backend serving (`TRIAGEIQ_MODEL_BACKEND=tfidf|transformer`)**: honest accuracy-vs-latency engineering — DistilBERT wins significantly on quality, while TF-IDF is **47× faster on CPU** and **66× smaller on disk**.
+- ✅ **Full MLOps platform (`src/triage/mlops/`)**: data validation, PSI/JSD drift monitoring, gated model registry with rollback + MLflow sync, confidence-based SQLite human-review queue, and sparse cosine duplicate detection.
+- ✅ **Observability & CI**: Prometheus `GET /metrics`, deterministic CI fixtures (`scripts/generate_ci_fixtures.py`), `ruff` lint (`0` errors), and `80/80` passing tests.
+
+---
+
+## 📊 v2 Model Performance (Locked Test Splits)
+
+All three families share identical SHA-256 grouped splits (`reports/v2-benchmark/split_manifest.json`, `all_families_match_live: true`). Checkpoint selection and per-label category thresholds used **train/validation only**.
+
+| Target | TF-IDF + LogReg | Frozen MiniLM-L12-v2 | Fine-tuned DistilBERT (`bf16`) | DistilBERT − TF-IDF (95% CI) |
+|--------|----------------:|---------------------:|-------------------------------:|------------------------------|
+| **Category** (13 multi-label, **tuned Macro F1**) | `0.6308` | `0.4873` | **`0.6541`** | `+0.0232 [+0.0177, +0.0288]` |
+| **Category** (13 multi-label, tuned Micro F1) | `0.7046` | `0.5877` | **`0.7349`** | — |
+| **Priority** (3-class, **Macro F1**) | `0.6153` | `0.5841` | **`0.6769`** | `+0.0616 [+0.0536, +0.0694]` |
+| **Priority** (3-class, Accuracy) | `68.88%` | `65.84%` | **`77.77%`** | — |
+| **Intent** (27-class, **Macro F1**) | `0.9724` | `0.9913` | **`0.9964`** | `+0.0240 [+0.0198, +0.0283]` |
+| **Intent** (27-class, Accuracy) | `97.29%` | `99.12%` | **`99.63%`** | — |
+
+> *Historical note:* Original v1 random-split scores (`0.598` category, `0.615` priority, `0.979` intent TF-IDF; broken `0.000 / 0.120 / 0.069` transformer artifacts) predate the grouped split and are documented honestly in [`docs/V2_UPGRADE.md`](docs/V2_UPGRADE.md).
+
+### Deployment Efficiency & Trade-Off (End-to-End, All 3 Targets)
+
+| Family | Device | Single p50 / p95 | Batch-32 Throughput | Disk Size |
+|--------|--------|-----------------:|--------------------:|----------:|
+| **TF-IDF + LogReg** | CPU | **`2.13 / 2.70 ms`** | **`4,289.4 tickets/s`** | **`11.61 MB`** |
+| MiniLM-L12-v2 | CPU | `30.16 / 61.44 ms` | `31.9 tickets/s` | `0.14 MB`* |
+| MiniLM-L12-v2 | CUDA (`bf16`) | `6.79 / 8.14 ms` | `1,023.7 tickets/s` | `0.14 MB`* |
+| **DistilBERT v2** | CPU | `99.65 / 188.08 ms` | `5.9 tickets/s` | `768.44 MB` |
+| **DistilBERT v2** | CUDA (`bf16`) | `9.71 / 14.59 ms` | `264.5 tickets/s` | `768.44 MB` |
+
+*\*Classification heads only; shares cached `paraphrase-multilingual-MiniLM-L12-v2` (~471 MB).*
 
 ---
 
 ## 🏗️ Architecture
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                       TriageIQ                           │
-│                                                          │
-│  ┌─────────────┐   ┌──────────────────────────────────┐  │
-│  │  Web UI     │   │       REST API (FastAPI)         │  │
-│  │ (Streamlit) │   │  POST /predict                   │  │
-│  │             │   │  POST /predict/batch             │  │
-│  │ • Single    │   │  GET  /health                    │  │
-│  │ • Batch CSV │   │  Swagger UI: /docs               │  │
-│  │ • Analytics │   │  Auth: X-API-Key header          │  │
-│  └──────┬──────┘   └────────────┬─────────────────────┘  │
-│         │                       │                        │
-│         └───────────┬───────────┘                        │
-│                     ▼                                    │
-│         ┌──────────────────────┐                         │
-│         │  Inference Layer     │                         │
-│         │  TriagePredictor     │                         │
-│         │  TransformerPredictor│                         │
-│         └──────────┬───────────┘                         │
-│                    │                                     │
-│         ┌──────────┴──────────┐                          │
-│         │                     │                          │
-│  ┌──────▼──────┐   ┌──────────▼────────┐                 │ 
-│  │ TF-IDF +    │   │  DistilBERT       │                 │
-│  │ LogReg      │   │  (Fine-tuned)     │                 │
-│  │ (Baseline)  │   │  Transformers     │                 │
-│  └─────────────┘   └───────────────────┘                 │
-│                                                          │
-│         ┌──────────────────────────┐                     │
-│         │  MLflow Tracking         │                     │
-│         │  • Notebook experiments  │                     │
-│         │  • Live API inference    │                     │
-│         └──────────────────────────┘                     │
-└──────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────┐
+│                          TriageIQ v2                              │
+│                                                                   │
+│  ┌──────────────┐    ┌────────────────────────────────────────┐   │
+│  │  Streamlit   │    │          FastAPI REST API v2           │   │
+│  │  UI (5 tabs) │    │  POST /predict       POST /similar     │   │
+│  │  • Single    │    │  POST /predict/batch POST /monitoring/ │   │
+│  │  • CSV Batch │    │  GET  /triage/queue        drift       │   │
+│  │  • Analytics │    │  POST /triage/feedback                 │   │
+│  │  • REST API  │    │  GET  /models/registry  GET /metrics   │   │
+│  │  • MLOps/QA  │    │  GET  /health           Swagger /docs  │   │
+│  └──────┬───────┘    └──────────────────┬─────────────────────┘   │
+│         │                               │                         │
+│         └───────────────┬───────────────┘                         │
+│                         ▼                                         │
+│     ┌────────────────────────────────────────┐                    │
+│     │ Dual-Backend Predictors                │                    │
+│     │ • TF-IDF + LogReg (v2, tuned cutoffs)  │                    │
+│     │ • DistilBERT fine-tuned (bf16, tuned)  │                    │
+│     └───────────────────┬────────────────────┘                    │
+│                         ▼                                         │
+│     ┌────────────────────────────────────────────────────────┐    │
+│     │ MLOps Platform (src/triage/mlops/)                     │    │
+│     │ • validation.py   — schema, dupes, imbalance checks    │    │
+│     │ • drift.py        — PSI & JSD vs reference profile     │    │
+│     │ • registry.py     — gated promotion + rollback + MLflow│    │
+│     │ • triage_queue.py — confidence routing + SQLite FB     │    │
+│     │ • similarity.py   — sparse TF-IDF duplicate detection  │    │
+│     └────────────────────────────────────────────────────────┘    │
+└───────────────────────────────────────────────────────────────────┘
 ```
-
----
-
-## 📊 Model Performance
-
-| Target | Model | Dataset | Rows | Metric | Score |
-|--------|-------|---------|------|--------|-------|
-| Category | TF-IDF + OneVsRest LogReg | GitHub Issues (13 labels) | 106,909 | Micro F1 | **0.675** |
-| Category | TF-IDF + OneVsRest LogReg | GitHub Issues (13 labels) | 106,909 | Macro F1 | **0.598** |
-| Priority | TF-IDF + LogReg | GitHub Issues severity (critical/high/low) | 106,909 | Accuracy | **0.687** |
-| Priority | TF-IDF + LogReg | GitHub Issues severity (critical/high/low) | 106,909 | Macro F1 | **0.615** |
-| Intent | TF-IDF + LogReg | Bitext Customer Support (27 intents) | 26,872 | Accuracy | **0.979** |
-| Intent | TF-IDF + LogReg | Bitext Customer Support (27 intents) | 26,872 | Macro F1 | **0.979** |
-
-> **Data sources:** GitHub Issues severity labels from `sharjeelyunus/github-issues-dataset` (real human-assigned);  
-> Intent utterances from `bitext/Bitext-customer-support-llm-chatbot-training-dataset` (real customer support text, 27 classes).
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Clone & Install
-
 ```powershell
+# 1. Install
 git clone https://github.com/arsalanqasim/triageiq.git
 cd triageiq
-
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-
-# Install with all dev dependencies
 pip install -e ".[dev]"
-```
 
-### 2. Configure Environment
+# Optional: GPU/transformer extras
+pip install -e ".[transformers]"
 
-```powershell
-# Copy the example config and edit it
+# 2. Configure .env
 copy .env.example .env
-```
+# Set TRIAGEIQ_API_KEY=your-secret-key
+# Optional: TRIAGEIQ_MODEL_BACKEND=transformer (defaults to tfidf)
 
-At minimum, set your API key in `.env`:
-```
-TRIAGEIQ_API_KEY=my-super-secret-key-123
-```
+# 3. Train models on identical v2 splits
+python scripts/train_all.py                  # TF-IDF baseline (3 targets)
+python scripts/train_embeddings.py --target all   # MiniLM frozen embeddings
+python scripts/train_transformer.py --target all  # DistilBERT fine-tuning
 
-### 3. Train Models
+# 4. Run benchmark, MLflow logging, drift profile & HTML dashboard
+python scripts/benchmark_v2.py
+python scripts/build_v2_dashboard.py
 
-```powershell
-# Train all three baseline models (~2–3 min on full dataset)
-python scripts/train_all.py
-
-# Quick smoke run (200 rows per dataset, ~10 seconds)
-python scripts/train_all.py --limit 200
-```
-
-Artifacts written to `models/`:
-- `category_model.joblib`
-- `priority_model.joblib`
-- `intent_model.joblib`
-- `metadata.json`
-
-### 4. Run the API
-
-```powershell
-python scripts/run_api.py
-```
-
-Visit **http://localhost:8000/docs** for the interactive Swagger UI.
-
-### 5. Run the Web UI
-
-```powershell
-streamlit run src/triage/web/app.py
-```
-
-Visit **http://localhost:8501**
-
----
-
-## 🌐 REST API
-
-### Authentication
-
-All `POST` endpoints require the `X-API-Key` header:
-
-```bash
-curl -H "X-API-Key: your-api-key" http://localhost:8000/health
-```
-
-### `POST /predict` — Single Ticket
-
-```bash
-curl -X POST http://localhost:8000/predict \
-  -H "X-API-Key: your-api-key" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title": "Login page returns 500 after deploy",
-    "body": "Users cannot log in since the 2pm deployment. Rolling back fixes it."
-  }'
-```
-
-**Response:**
-```json
-{
-  "category": [
-    {"label": "bug", "confidence": 0.82},
-    {"label": "build_ci_cd", "confidence": 0.61}
-  ],
-  "priority": {"label": "high", "confidence": 0.77},
-  "intent":   {"label": "technical_issue", "confidence": 0.99},
-  "model_backend": "TF-IDF + LogisticRegression (Baseline)",
-  "latency_ms": 12.4
-}
-```
-
-### `POST /predict/batch` — Up to 500 tickets
-
-```bash
-curl -X POST http://localhost:8000/predict/batch \
-  -H "X-API-Key: your-api-key" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "tickets": [
-      {"title": "Payment failed",  "body": "Card was declined twice."},
-      {"title": "Add dark mode",   "body": "Feature request for the dashboard."}
-    ]
-  }'
-```
-
-### Python Client
-
-```python
-import httpx
-
-client = httpx.Client(base_url="http://localhost:8000", headers={"X-API-Key": "your-api-key"})
-
-result = client.post("/predict", json={
-    "title": "App crashes on save",
-    "body": "Reproducible on every save action since v2.3.1"
-}).json()
-
-print(result["priority"]["label"])   # → "high"
-print(result["intent"]["label"])     # → "technical_issue"
+# 5. Start API & Web UI
+python scripts/run_api.py                    # http://localhost:8000/docs
+streamlit run src/triage/web/app.py          # http://localhost:8501
 ```
 
 ---
 
-## 🖥️ Web Interface
+## 🌐 REST API Endpoints
 
-The Streamlit UI has **4 tabs**:
+All `POST` routes and `/triage/queue`, `/models/registry` require `X-API-Key: <TRIAGEIQ_API_KEY>`.
 
-| Tab | Description |
-|-----|-------------|
-| 🔍 Single Ticket | Paste title + body → instant predictions with confidence bars |
-| 📁 CSV Upload | Upload a CSV with `title,body` columns → batch classify + download results |
-| 📊 Analytics | Session prediction history, priority/intent distribution charts, model performance table |
-| 🌐 REST API | curl and Python code examples, links to Swagger UI |
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/`, `/health` | Readiness probe + active backend name |
+| `GET` | `/metrics` | Prometheus text exposition (`predictions_total`, `errors_total`, `review_routed_total`, `prediction_latency_ms`) |
+| `POST` | `/predict` | Single-ticket prediction + `needs_review`, `review_reasons`, `queue_ticket_id` |
+| `POST` | `/predict/batch` | Batch classification (up to 500 tickets) with review routing flags |
+| `GET` | `/triage/queue` | List queued tickets (`pending_review`, `auto_triaged`, `reviewed`) + agreement metrics |
+| `POST` | `/triage/feedback` | Submit human label correction for a queued ticket |
+| `POST` | `/similar` | Find top-k similar tickets and flag potential duplicates |
+| `POST` | `/monitoring/drift` | Run PSI/JSD/OOV drift report against `models/reference_profile.json` |
+| `GET` | `/models/registry` | Inspect active champion/challenger versions and split fingerprints |
 
 ---
 
-## 🧪 Testing
+## 🧪 Testing & CI
 
 ```powershell
-# Full test suite with coverage report
+# Full test suite (80 tests: API, MLOps, holdout leakage checks, inference, preprocessing, smoke)
 pytest tests/ -v --cov=src/triage --cov-report=term-missing
 
-# Lint with ruff
+# Lint
 ruff check .
+
+# Clean-checkout CI fixture check
+python scripts/generate_ci_fixtures.py
 ```
-
-### Test Coverage
-
-| Module | Tests |
-|--------|-------|
-| `test_preprocessing.py` | Text cleaning, normalization, label parsing |
-| `test_inference.py` | Predictor API, confidence ranges, parametrized ticket types |
-| `test_training_smoke.py` | Full train → save → load round-trip |
-| `test_api.py` | Health probes, auth (401/403), single predict, batch predict, validation (422) |
-
----
-
-## 🐳 Docker
-
-### Start Everything
-
-```bash
-# Copy and configure your .env first
-cp .env.example .env
-
-# Build and start API + UI
-docker-compose up --build
-```
-
-| Service | URL |
-|---------|-----|
-| FastAPI | http://localhost:8000/docs |
-| Streamlit | http://localhost:8501 |
-
-### API Only
-
-```bash
-# Build
-docker build -t triageiq-api .
-
-# Run (mount your trained models)
-docker run -p 8000:8000 \
-  -v $(pwd)/models:/app/models:ro \
-  -e TRIAGEIQ_API_KEY=your-api-key \
-  triageiq-api
-```
-
----
-
-## 🔭 MLflow Experiment Tracking
-
-```powershell
-# View the MLflow UI
-mlflow ui --backend-store-uri sqlite:///mlflow.db
-
-# Open http://localhost:5000
-```
-
-Experiments tracked:
-- **`tfidf_baseline`** — TF-IDF model comparisons (LogReg vs SVM) from notebooks
-- **`transformer_triage`** — DistilBERT fine-tuning runs with Hugging Face Trainer
-- **`triageiq_inference`** — Live API inference calls (latency, confidence scores)
 
 ---
 
@@ -311,60 +177,48 @@ Experiments tracked:
 ```
 triageiq/
 ├── src/triage/
-│   ├── api/              # FastAPI REST API
-│   │   ├── app.py        # Routes, lifespan, auth, MLflow logging
-│   │   └── schemas.py    # Pydantic request/response models
-│   ├── data/             # Data loading and preprocessing
-│   │   ├── loaders.py    # Dataset-specific loaders
-│   │   └── preprocessing.py
-│   ├── inference/        # Prediction layer
-│   │   ├── predictor.py           # TF-IDF baseline predictor
-│   │   └── predictor_transformer.py  # DistilBERT predictor
-│   ├── models/           # Training and artifact management
-│   │   ├── train.py      # Sklearn training pipelines
-│   │   └── artifacts.py  # Save/load/metadata
-│   ├── web/
-│   │   └── app.py        # Streamlit UI (4 tabs)
-│   └── config.py         # Centralised config (env-aware)
-│
+│   ├── api/              # FastAPI v2 app, Prometheus /metrics & Pydantic schemas
+│   ├── data/             # Loaders, preprocessing & SHA-256 grouped splits.py
+│   ├── inference/        # Dual predictors (TF-IDF & DistilBERT, per-label thresholds)
+│   ├── mlops/            # validation, drift, registry, triage_queue, similarity
+│   ├── models/           # Sklearn training pipelines & artifact metadata
+│   ├── web/              # Streamlit UI (5 tabs incl. Review Queue & MLOps)
+│   └── config.py         # Env-aware v2 settings
 ├── scripts/
-│   ├── run_api.py        # API launcher
-│   ├── train_all.py      # Train all 3 baseline models
-│   └── train_transformer.py  # Fine-tune DistilBERT
-│
-├── tests/
-│   ├── conftest.py       # Shared fixtures
-│   ├── test_api.py       # FastAPI endpoint tests
-│   ├── test_inference.py # Predictor unit + integration tests
-│   ├── test_preprocessing.py
-│   └── test_training_smoke.py
-│
-├── notebooks/            # Research & experimentation
-│   ├── eda.ipynb
-│   ├── tfidf-baseline.ipynb
-│   └── transformer_models.ipynb
-│
-├── .github/workflows/ci.yml  # GitHub Actions CI
-├── Dockerfile
-├── docker-compose.yml
-├── .env.example
-├── pyproject.toml
-└── CHANGELOG.md
+│   ├── train_all.py              # TF-IDF v2 trainer
+│   ├── train_embeddings.py       # Frozen MiniLM-L12-v2 trainer
+│   ├── train_transformer.py      # Fine-tuned DistilBERT trainer (bf16/fp16)
+│   ├── benchmark_v2.py           # 3-way evaluation, bootstrap CIs, latency & MLOps build
+│   ├── build_v2_dashboard.py     # Offline self-contained HTML dashboard builder
+│   ├── generate_ci_fixtures.py   # Deterministic synthetic fixtures for CI
+│   └── run_api.py                # Uvicorn launcher
+├── reports/v2-benchmark/
+│   ├── benchmark_results.json    # Complete measured v2 metrics & efficiency
+│   ├── split_manifest.json       # Verified split SHA-256 fingerprints
+│   └── dashboard.html            # Interactive offline report
+├── docs/
+│   ├── MODEL_CARD.md             # Limitations, rare-label errors, intended use
+│   └── V2_UPGRADE.md             # Honest v1 → v2 changelog
+├── tests/                        # 80 automated tests (api, holdout, mlops, inference, etc.)
+└── .github/workflows/ci.yml      # Ruff lint + fixture-backed pytest matrix
 ```
 
 ---
 
 ## 🛣️ Roadmap
 
-- [ ] GitHub App integration (auto-triage issues on new issue events)
-- [ ] Human feedback loop (label corrections → retraining trigger)
-- [ ] Prometheus metrics endpoint (`/metrics`) for production observability
-- [ ] Redis caching for repeated predictions
-- [ ] Model versioning with MLflow Model Registry
-- [ ] Fine-tuned DistilBERT weights published to Hugging Face Hub
+- [x] Leakage-free SHA-256 grouped split & 3-way model comparison
+- [x] Human feedback loop (confidence routing, SQLite queue & label corrections)
+- [x] Prometheus metrics endpoint (`/metrics`)
+- [x] Model versioning & rollback with MLflow Model Registry sync
+- [x] PSI/JSD drift monitoring & duplicate ticket detection
+- [ ] Repository-disjoint and chronological evaluation splits
+- [ ] GitHub App webhook integration (auto-triage live issues)
+- [ ] Redis caching & async batch workers
+- [ ] Publish fine-tuned DistilBERT weights to Hugging Face Hub
 
 ---
 
 ## 📄 License
 
-[MIT](LICENSE) © 2024 Arsalan Qasim
+[MIT](LICENSE) © 2024–2026 Arsalan Qasim

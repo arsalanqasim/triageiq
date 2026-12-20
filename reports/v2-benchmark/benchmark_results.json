@@ -1,0 +1,701 @@
+{
+  "generated_at": "2026-12-19T22:22:21.931106+00:00",
+  "protocol": "triageiq-v2-sha256-text-70-10-20",
+  "hardware": {
+    "cuda_available": true,
+    "device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "bf16_supported": true,
+    "torch_version": "2.6.0+cu124"
+  },
+  "training_seconds": {
+    "category": {
+      "embeddings": 113.0,
+      "transformer": 1177.95
+    },
+    "priority": {
+      "embeddings": 105.78,
+      "transformer": 1310.86
+    },
+    "intent": {
+      "embeddings": 3.26,
+      "transformer": 91.54
+    }
+  },
+  "targets": {
+    "category": {
+      "dataset": "dataset/dataset_13_labels.csv",
+      "split": {
+        "protocol": "triageiq-v2-sha256-text-70-10-20",
+        "rows": {
+          "train": 74788,
+          "validation": 10743,
+          "test": 21378
+        },
+        "sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"
+      },
+      "num_classes": 13,
+      "labels": [
+        "bug",
+        "build_ci_cd",
+        "compatibility",
+        "documentation",
+        "feature_request",
+        "integration_api",
+        "maintenance_data",
+        "performance",
+        "question",
+        "security_access",
+        "setup_config",
+        "testing",
+        "ui_ux"
+      ],
+      "families": {
+        "tfidf": {
+          "metrics": {
+            "micro_f1": 0.67264,
+            "macro_f1": 0.593977,
+            "tuned_micro_f1": 0.704554,
+            "tuned_macro_f1": 0.630836
+          },
+          "thresholds": {
+            "bug": 0.45,
+            "build_ci_cd": 0.65,
+            "compatibility": 0.55,
+            "documentation": 0.75,
+            "feature_request": 0.55,
+            "integration_api": 0.65,
+            "maintenance_data": 0.7,
+            "performance": 0.65,
+            "question": 0.6,
+            "security_access": 0.85,
+            "setup_config": 0.85,
+            "testing": 0.7,
+            "ui_ux": 0.55
+          },
+          "per_label_f1": {
+            "bug": 0.781498,
+            "build_ci_cd": 0.771542,
+            "compatibility": 0.658225,
+            "documentation": 0.608431,
+            "feature_request": 0.740122,
+            "integration_api": 0.596384,
+            "maintenance_data": 0.442308,
+            "performance": 0.702714,
+            "question": 0.568408,
+            "security_access": 0.485981,
+            "setup_config": 0.474317,
+            "testing": 0.591122,
+            "ui_ux": 0.779816
+          },
+          "per_label_f1_default": {
+            "bug": 0.783087,
+            "build_ci_cd": 0.758065,
+            "compatibility": 0.64649,
+            "documentation": 0.525231,
+            "feature_request": 0.737439,
+            "integration_api": 0.545455,
+            "maintenance_data": 0.396927,
+            "performance": 0.670657,
+            "question": 0.539859,
+            "security_access": 0.435589,
+            "setup_config": 0.35865,
+            "testing": 0.548669,
+            "ui_ux": 0.775582
+          }
+        },
+        "embeddings": {
+          "metrics": {
+            "micro_f1": 0.503334,
+            "macro_f1": 0.42893,
+            "tuned_micro_f1": 0.587671,
+            "tuned_macro_f1": 0.487338
+          },
+          "thresholds": {
+            "bug": 0.45,
+            "build_ci_cd": 0.65,
+            "compatibility": 0.6,
+            "documentation": 0.75,
+            "feature_request": 0.6,
+            "integration_api": 0.65,
+            "maintenance_data": 0.7,
+            "performance": 0.75,
+            "question": 0.65,
+            "security_access": 0.85,
+            "setup_config": 0.85,
+            "testing": 0.75,
+            "ui_ux": 0.55
+          },
+          "per_label_f1": {
+            "bug": 0.732128,
+            "build_ci_cd": 0.564806,
+            "compatibility": 0.518403,
+            "documentation": 0.4375,
+            "feature_request": 0.699602,
+            "integration_api": 0.325187,
+            "maintenance_data": 0.249377,
+            "performance": 0.533808,
+            "question": 0.485186,
+            "security_access": 0.328007,
+            "setup_config": 0.274659,
+            "testing": 0.491379,
+            "ui_ux": 0.695347
+          },
+          "per_label_f1_default": {
+            "bug": 0.733824,
+            "build_ci_cd": 0.533136,
+            "compatibility": 0.499373,
+            "documentation": 0.30362,
+            "feature_request": 0.705014,
+            "integration_api": 0.290315,
+            "maintenance_data": 0.186801,
+            "performance": 0.467211,
+            "question": 0.42944,
+            "security_access": 0.188788,
+            "setup_config": 0.148884,
+            "testing": 0.400117,
+            "ui_ux": 0.689571
+          }
+        },
+        "transformer": {
+          "metrics": {
+            "micro_f1": 0.725164,
+            "macro_f1": 0.627862,
+            "tuned_micro_f1": 0.734942,
+            "tuned_macro_f1": 0.654065
+          },
+          "thresholds": {
+            "bug": 0.3,
+            "build_ci_cd": 0.3,
+            "compatibility": 0.3,
+            "documentation": 0.4,
+            "feature_request": 0.4,
+            "integration_api": 0.35,
+            "maintenance_data": 0.3,
+            "performance": 0.35,
+            "question": 0.4,
+            "security_access": 0.25,
+            "setup_config": 0.2,
+            "testing": 0.35,
+            "ui_ux": 0.3
+          },
+          "per_label_f1": {
+            "bug": 0.799155,
+            "build_ci_cd": 0.809888,
+            "compatibility": 0.698964,
+            "documentation": 0.641633,
+            "feature_request": 0.778237,
+            "integration_api": 0.604077,
+            "maintenance_data": 0.405109,
+            "performance": 0.720794,
+            "question": 0.606711,
+            "security_access": 0.532051,
+            "setup_config": 0.467662,
+            "testing": 0.640048,
+            "ui_ux": 0.798514
+          },
+          "per_label_f1_default": {
+            "bug": 0.783803,
+            "build_ci_cd": 0.808702,
+            "compatibility": 0.677545,
+            "documentation": 0.633815,
+            "feature_request": 0.774683,
+            "integration_api": 0.586196,
+            "maintenance_data": 0.344214,
+            "performance": 0.70375,
+            "question": 0.597624,
+            "security_access": 0.425339,
+            "setup_config": 0.393443,
+            "testing": 0.642808,
+            "ui_ux": 0.79029
+          }
+        }
+      },
+      "paired_bootstrap_95": {
+        "tuned_macro_f1": {
+          "transformer_minus_tfidf": {
+            "delta": 0.023229,
+            "ci_95_low": 0.017669,
+            "ci_95_high": 0.028819,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          },
+          "embeddings_minus_tfidf": {
+            "delta": -0.143499,
+            "ci_95_low": -0.149213,
+            "ci_95_high": -0.137554,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          },
+          "transformer_minus_embeddings": {
+            "delta": 0.166727,
+            "ci_95_low": 0.160693,
+            "ci_95_high": 0.172835,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          }
+        },
+        "default_macro_f1": {
+          "transformer_minus_tfidf": {
+            "delta": 0.033886,
+            "ci_95_low": 0.026538,
+            "ci_95_high": 0.041042,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          },
+          "embeddings_minus_tfidf": {
+            "delta": -0.165046,
+            "ci_95_low": -0.169117,
+            "ci_95_high": -0.160878,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          },
+          "transformer_minus_embeddings": {
+            "delta": 0.198932,
+            "ci_95_low": 0.191394,
+            "ci_95_high": 0.206293,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          }
+        }
+      }
+    },
+    "priority": {
+      "dataset": "dataset/priority_dataset.csv",
+      "split": {
+        "protocol": "triageiq-v2-sha256-text-70-10-20",
+        "rows": {
+          "train": 74880,
+          "validation": 10729,
+          "test": 21300
+        },
+        "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"
+      },
+      "num_classes": 3,
+      "labels": [
+        "critical",
+        "high",
+        "low"
+      ],
+      "families": {
+        "tfidf": {
+          "metrics": {
+            "accuracy": 0.688779,
+            "macro_f1": 0.61531,
+            "weighted_f1": 0.705224
+          },
+          "per_label_f1": {
+            "critical": 0.832312,
+            "high": 0.422616,
+            "low": 0.591002
+          }
+        },
+        "embeddings": {
+          "metrics": {
+            "accuracy": 0.658404,
+            "macro_f1": 0.58414,
+            "weighted_f1": 0.676266
+          },
+          "per_label_f1": {
+            "critical": 0.81054,
+            "high": 0.400141,
+            "low": 0.541738
+          }
+        },
+        "transformer": {
+          "metrics": {
+            "accuracy": 0.777653,
+            "macro_f1": 0.676877,
+            "weighted_f1": 0.775191
+          },
+          "per_label_f1": {
+            "critical": 0.905426,
+            "high": 0.437286,
+            "low": 0.687919
+          }
+        }
+      },
+      "paired_bootstrap_95": {
+        "macro_f1": {
+          "transformer_minus_tfidf": {
+            "delta": 0.061567,
+            "ci_95_low": 0.053574,
+            "ci_95_high": 0.069437,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          },
+          "embeddings_minus_tfidf": {
+            "delta": -0.03117,
+            "ci_95_low": -0.039124,
+            "ci_95_high": -0.023251,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          },
+          "transformer_minus_embeddings": {
+            "delta": 0.092737,
+            "ci_95_low": 0.084581,
+            "ci_95_high": 0.100765,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          }
+        }
+      }
+    },
+    "intent": {
+      "dataset": "dataset/intent_dataset.csv",
+      "split": {
+        "protocol": "triageiq-v2-sha256-text-70-10-20",
+        "rows": {
+          "train": 18831,
+          "validation": 2687,
+          "test": 5354
+        },
+        "sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"
+      },
+      "num_classes": 27,
+      "labels": [
+        "cancel_order",
+        "change_order",
+        "change_shipping_address",
+        "check_cancellation_fee",
+        "check_invoice",
+        "check_payment_methods",
+        "check_refund_policy",
+        "complaint",
+        "contact_customer_service",
+        "contact_human_agent",
+        "create_account",
+        "delete_account",
+        "delivery_options",
+        "delivery_period",
+        "edit_account",
+        "get_invoice",
+        "get_refund",
+        "newsletter_subscription",
+        "payment_issue",
+        "place_order",
+        "recover_password",
+        "registration_problems",
+        "review",
+        "set_up_shipping_address",
+        "switch_account",
+        "track_order",
+        "track_refund"
+      ],
+      "families": {
+        "tfidf": {
+          "metrics": {
+            "accuracy": 0.972917,
+            "macro_f1": 0.972408,
+            "weighted_f1": 0.972926
+          },
+          "per_label_f1": {
+            "cancel_order": 0.94359,
+            "change_order": 0.936364,
+            "change_shipping_address": 0.986877,
+            "check_cancellation_fee": 0.997403,
+            "check_invoice": 0.811989,
+            "check_payment_methods": 0.995652,
+            "check_refund_policy": 0.988889,
+            "complaint": 0.995763,
+            "contact_customer_service": 0.986364,
+            "contact_human_agent": 0.990385,
+            "create_account": 0.966408,
+            "delete_account": 0.991489,
+            "delivery_options": 1.0,
+            "delivery_period": 0.994764,
+            "edit_account": 0.988372,
+            "get_invoice": 0.818653,
+            "get_refund": 0.987469,
+            "newsletter_subscription": 0.997375,
+            "payment_issue": 0.988399,
+            "place_order": 0.983213,
+            "recover_password": 0.994819,
+            "registration_problems": 0.979695,
+            "review": 0.997389,
+            "set_up_shipping_address": 0.992443,
+            "switch_account": 0.972569,
+            "track_order": 0.983516,
+            "track_refund": 0.985163
+          }
+        },
+        "embeddings": {
+          "metrics": {
+            "accuracy": 0.991222,
+            "macro_f1": 0.991257,
+            "weighted_f1": 0.991221
+          },
+          "per_label_f1": {
+            "cancel_order": 0.975369,
+            "change_order": 0.995192,
+            "change_shipping_address": 0.992084,
+            "check_cancellation_fee": 1.0,
+            "check_invoice": 0.995098,
+            "check_payment_methods": 0.997831,
+            "check_refund_policy": 0.994505,
+            "complaint": 0.993631,
+            "contact_customer_service": 0.993197,
+            "contact_human_agent": 0.995215,
+            "create_account": 0.972292,
+            "delete_account": 0.980562,
+            "delivery_options": 1.0,
+            "delivery_period": 0.992126,
+            "edit_account": 0.994152,
+            "get_invoice": 1.0,
+            "get_refund": 0.982278,
+            "newsletter_subscription": 1.0,
+            "payment_issue": 0.995349,
+            "place_order": 0.995169,
+            "recover_password": 1.0,
+            "registration_problems": 0.987212,
+            "review": 0.994764,
+            "set_up_shipping_address": 0.997506,
+            "switch_account": 0.984925,
+            "track_order": 0.976127,
+            "track_refund": 0.979351
+          }
+        },
+        "transformer": {
+          "metrics": {
+            "accuracy": 0.996264,
+            "macro_f1": 0.996362,
+            "weighted_f1": 0.996264
+          },
+          "per_label_f1": {
+            "cancel_order": 0.985294,
+            "change_order": 0.983373,
+            "change_shipping_address": 0.997361,
+            "check_cancellation_fee": 1.0,
+            "check_invoice": 0.997531,
+            "check_payment_methods": 1.0,
+            "check_refund_policy": 1.0,
+            "complaint": 0.997895,
+            "contact_customer_service": 0.997732,
+            "contact_human_agent": 1.0,
+            "create_account": 0.982097,
+            "delete_account": 0.995763,
+            "delivery_options": 1.0,
+            "delivery_period": 1.0,
+            "edit_account": 1.0,
+            "get_invoice": 0.997118,
+            "get_refund": 0.997455,
+            "newsletter_subscription": 1.0,
+            "payment_issue": 0.995349,
+            "place_order": 0.995146,
+            "recover_password": 1.0,
+            "registration_problems": 0.984848,
+            "review": 1.0,
+            "set_up_shipping_address": 0.997506,
+            "switch_account": 1.0,
+            "track_order": 0.997305,
+            "track_refund": 1.0
+          }
+        }
+      },
+      "paired_bootstrap_95": {
+        "macro_f1": {
+          "transformer_minus_tfidf": {
+            "delta": 0.023954,
+            "ci_95_low": 0.019848,
+            "ci_95_high": 0.028293,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          },
+          "embeddings_minus_tfidf": {
+            "delta": 0.018849,
+            "ci_95_low": 0.014795,
+            "ci_95_high": 0.02327,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          },
+          "transformer_minus_embeddings": {
+            "delta": 0.005105,
+            "ci_95_low": 0.002835,
+            "ci_95_high": 0.007587,
+            "p_two_sided": 0.0,
+            "n_resamples": 5000,
+            "seed": 42,
+            "significant_95": true
+          }
+        }
+      }
+    }
+  },
+  "efficiency": {
+    "tfidf": {
+      "artifact_disk_mb": 11.61,
+      "memory": {
+        "rss_before_mb": 586.2,
+        "rss_after_mb": 605.32,
+        "rss_delta_mb": 19.12,
+        "rss_peak_mb": 633.14
+      },
+      "cpu": {
+        "single_ticket_e2e": {
+          "p50_ms": 2.131,
+          "p95_ms": 2.702,
+          "mean_ms": 2.201
+        },
+        "single_ticket_per_target": {
+          "category": {
+            "p50_ms": 0.804,
+            "p95_ms": 1.032,
+            "mean_ms": 0.855
+          },
+          "priority": {
+            "p50_ms": 0.785,
+            "p95_ms": 0.984,
+            "mean_ms": 0.787
+          },
+          "intent": {
+            "p50_ms": 0.518,
+            "p95_ms": 0.737,
+            "mean_ms": 0.558
+          }
+        },
+        "batch32_e2e_throughput_tps": 4289.39
+      }
+    },
+    "embeddings": {
+      "artifact_disk_mb": 0.14,
+      "encoder_note": "Uses cached HuggingFace encoder sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2 (~471 MB shared weights).",
+      "memory": {
+        "rss_before_mb": 586.54,
+        "rss_after_mb": 910.86,
+        "rss_delta_mb": 324.32,
+        "rss_peak_mb": 1179.7
+      },
+      "cpu": {
+        "single_ticket_e2e": {
+          "p50_ms": 30.164,
+          "p95_ms": 61.444,
+          "mean_ms": 35.131
+        },
+        "batch32_e2e_throughput_tps": 31.94
+      },
+      "cuda": {
+        "single_ticket_e2e": {
+          "p50_ms": 6.789,
+          "p95_ms": 8.144,
+          "mean_ms": 7.011
+        },
+        "batch32_e2e_throughput_tps": 1023.71
+      }
+    },
+    "transformer": {
+      "artifact_disk_mb": 768.44,
+      "memory": {
+        "rss_before_mb": 586.82,
+        "rss_after_mb": 623.68,
+        "rss_delta_mb": 36.86,
+        "rss_peak_mb": 632.71
+      },
+      "cpu": {
+        "single_ticket_e2e": {
+          "p50_ms": 99.648,
+          "p95_ms": 188.083,
+          "mean_ms": 117.619
+        },
+        "single_ticket_per_target": {
+          "category": {
+            "p50_ms": 33.243,
+            "p95_ms": 62.428,
+            "mean_ms": 39.175
+          },
+          "priority": {
+            "p50_ms": 32.893,
+            "p95_ms": 62.807,
+            "mean_ms": 39.126
+          },
+          "intent": {
+            "p50_ms": 33.49,
+            "p95_ms": 62.685,
+            "mean_ms": 39.295
+          }
+        },
+        "batch32_e2e_throughput_tps": 5.91
+      },
+      "cuda": {
+        "single_ticket_e2e": {
+          "p50_ms": 9.706,
+          "p95_ms": 14.585,
+          "mean_ms": 10.452
+        },
+        "single_ticket_per_target": {
+          "category": {
+            "p50_ms": 3.269,
+            "p95_ms": 5.001,
+            "mean_ms": 3.542
+          },
+          "priority": {
+            "p50_ms": 2.991,
+            "p95_ms": 4.707,
+            "mean_ms": 3.288
+          },
+          "intent": {
+            "p50_ms": 3.157,
+            "p95_ms": 5.676,
+            "mean_ms": 3.6
+          }
+        },
+        "batch32_e2e_throughput_tps": 264.48
+      }
+    }
+  },
+  "mlops": {
+    "generated": true,
+    "reference_profile": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\reference_profile.json",
+    "similarity_index": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\similarity_index.joblib",
+    "similarity_index_rows": 5000,
+    "mlflow_runs_logged": 9,
+    "mlflow_experiment": "triageiq_v2_benchmark",
+    "registry_path": "C:\\Users\\arsal\\Desktop\\support-ticket-triage-system\\models\\registry.json",
+    "promotions": {
+      "category": {
+        "champion_version": "v2-transformer",
+        "champion_backend": "transformer",
+        "metric_key": "tuned_macro_f1",
+        "score": 0.654065,
+        "note": "Promoted strictly by measured macro F1 on locked v2 test split. See efficiency metrics in benchmark_results.json for CPU/GPU latency trade-offs.",
+        "promoted": true
+      },
+      "priority": {
+        "champion_version": "v2-transformer",
+        "champion_backend": "transformer",
+        "metric_key": "macro_f1",
+        "score": 0.676877,
+        "note": "Promoted strictly by measured macro F1 on locked v2 test split. See efficiency metrics in benchmark_results.json for CPU/GPU latency trade-offs.",
+        "promoted": true
+      },
+      "intent": {
+        "champion_version": "v2-transformer",
+        "champion_backend": "transformer",
+        "metric_key": "macro_f1",
+        "score": 0.996362,
+        "note": "Promoted strictly by measured macro F1 on locked v2 test split. See efficiency metrics in benchmark_results.json for CPU/GPU latency trade-offs.",
+        "promoted": true
+      }
+    }
+  }
+}

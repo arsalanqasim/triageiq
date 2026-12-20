@@ -245,3 +245,244 @@ async def test_batch_predict_without_api_key_returns_401(
 ) -> None:
     response = await api_client.post("/predict/batch", json={"tickets": sample_batch})
     assert response.status_code == 401
+
+
+# ── v2 Routing & Prometheus metrics ───────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_predict_includes_review_routing_fields(
+    api_client: AsyncClient, sample_ticket: dict, api_headers: dict
+) -> None:
+    response = await api_client.post("/predict", json=sample_ticket, headers=api_headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert isinstance(data["needs_review"], bool)
+    assert isinstance(data["review_reasons"], list)
+    assert isinstance(data["queue_ticket_id"], int)
+
+
+@pytest.mark.asyncio
+async def test_metrics_endpoint_exposes_prometheus_format_and_increments(
+    api_client: AsyncClient, sample_ticket: dict, api_headers: dict
+) -> None:
+    before = await api_client.get("/metrics")
+    assert before.status_code == 200
+    assert "text/plain" in before.headers["content-type"]
+    assert "# TYPE triageiq_predictions_total counter" in before.text
+    assert "# TYPE triageiq_prediction_latency_ms histogram" in before.text
+    assert "triageiq_prediction_latency_ms_count 0" in before.text
+
+    pred = await api_client.post("/predict", json=sample_ticket, headers=api_headers)
+    assert pred.status_code == 200
+
+    after = await api_client.get("/metrics")
+    assert after.status_code == 200
+    assert "triageiq_predictions_total{" in after.text
+    assert "triageiq_prediction_latency_ms_count 1" in after.text
+
+
+# ── MLOps: Queue & Feedback ───────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_triage_queue_lists_predicted_tickets(
+    api_client: AsyncClient, sample_ticket: dict, api_headers: dict
+) -> None:
+    pred = await api_client.post("/predict", json=sample_ticket, headers=api_headers)
+    assert pred.status_code == 200
+    ticket_id = pred.json()["queue_ticket_id"]
+
+    unauth = await api_client.get("/triage/queue")
+    assert unauth.status_code == 401
+
+    resp = await api_client.get("/triage/queue", headers=api_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "items" in data
+    assert "summary" in data
+    assert any(item["id"] == ticket_id for item in data["items"])
+
+
+@pytest.mark.asyncio
+async def test_triage_feedback_200_and_404(
+    api_client: AsyncClient, sample_ticket: dict, api_headers: dict
+) -> None:
+    pred = await api_client.post("/predict", json=sample_ticket, headers=api_headers)
+    ticket_id = pred.json()["queue_ticket_id"]
+
+    ok = await api_client.post(
+        "/triage/feedback",
+        json={
+            "ticket_id": ticket_id,
+            "corrected_category": ["bug"],
+            "corrected_priority": "critical",
+            "corrected_intent": "complaint",
+            "reviewer": "qa-bot",
+            "notes": "Confirmed outage",
+        },
+        headers=api_headers,
+    )
+    assert ok.status_code == 200
+    assert ok.json()["ticket_id"] == ticket_id
+    assert ok.json()["status"] == "reviewed"
+
+    missing = await api_client.post(
+        "/triage/feedback",
+        json={"ticket_id": 999999, "corrected_priority": "low"},
+        headers=api_headers,
+    )
+    assert missing.status_code == 404
+
+
+# ── MLOps: Similarity Search ──────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_similar_returns_503_when_index_missing(
+    api_client: AsyncClient, sample_ticket: dict, api_headers: dict
+) -> None:
+    resp = await api_client.post("/similar", json=sample_ticket, headers=api_headers)
+    assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_similar_returns_matches_with_injected_index(
+    api_client: AsyncClient, sample_ticket: dict, api_headers: dict
+) -> None:
+    import triage.api.app as api_module
+
+    class _FakeIndex:
+        def query(
+            self,
+            title: str,
+            body: str = "",
+            top_k: int = 5,
+            duplicate_threshold: float = 0.80,
+        ) -> dict:
+            return {
+                "is_potential_duplicate": True,
+                "max_similarity": 0.92,
+                "matches": [
+                    {
+                        "title": title,
+                        "similarity": 0.92,
+                        "threshold": duplicate_threshold,
+                        "top_k": top_k,
+                    }
+                ],
+            }
+
+    api_module._similarity_index = _FakeIndex()
+    resp = await api_client.post(
+        "/similar",
+        json={**sample_ticket, "top_k": 3, "duplicate_threshold": 0.85},
+        headers=api_headers,
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["is_potential_duplicate"] is True
+    assert data["max_similarity"] == 0.92
+    assert len(data["matches"]) == 1
+
+
+# ── MLOps: Drift Monitoring ───────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_drift_returns_503_when_profile_missing(
+    api_client: AsyncClient, sample_batch: list[dict], api_headers: dict
+) -> None:
+    resp = await api_client.post(
+        "/monitoring/drift",
+        json={"tickets": sample_batch},
+        headers=api_headers,
+    )
+    assert resp.status_code == 503
+
+
+@pytest.mark.asyncio
+async def test_drift_returns_report_with_temp_profile(
+    api_client: AsyncClient,
+    sample_batch: list[dict],
+    api_headers: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import json
+
+    import triage.api.app as api_module
+    from triage import config
+
+    profile_path = config.REFERENCE_PROFILE_PATH
+    profile_path.write_text(json.dumps({"stub": True}), encoding="utf-8")
+
+    monkeypatch.setattr(
+        api_module,
+        "load_reference_profile",
+        lambda path: {"stub": True},
+    )
+    monkeypatch.setattr(
+        api_module,
+        "detect_drift",
+        lambda reference, texts, predictions: {
+            "status": "ok",
+            "metrics": {
+                "text_length_psi": 0.02,
+                "oov_rate": 0.05,
+                "priority_conf_psi": 0.03,
+                "priority_label_jsd": 0.01,
+                "low_confidence_rate": 0.1,
+            },
+            "alerts": [],
+            "sample_size": len(texts),
+        },
+    )
+
+    resp = await api_client.post(
+        "/monitoring/drift",
+        json={"tickets": sample_batch},
+        headers=api_headers,
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "ok"
+    assert data["sample_size"] == len(sample_batch)
+    assert "text_length_psi" in data["metrics"]
+
+
+# ── MLOps: Model Registry ─────────────────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_registry_empty_when_manifest_missing(
+    api_client: AsyncClient, api_headers: dict
+) -> None:
+    resp = await api_client.get("/models/registry", headers=api_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["models"] == {}
+    assert "active_backend" in data
+
+
+@pytest.mark.asyncio
+async def test_registry_returns_manifest_when_present(
+    api_client: AsyncClient, api_headers: dict
+) -> None:
+    import json
+
+    from triage import config
+
+    config.REGISTRY_PATH.write_text(
+        json.dumps(
+            {
+                "models": {
+                    "priority": {
+                        "active_version": "v2.0",
+                        "versions": [{"version": "v2.0", "backend": "tfidf"}],
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    resp = await api_client.get("/models/registry", headers=api_headers)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "priority" in data["models"]
+    assert data["models"]["priority"]["active_version"] == "v2.0"
+    assert data["registry_path"].endswith("registry.json")

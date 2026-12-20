@@ -2,7 +2,6 @@
 Download Bitext Customer Support Intent dataset using pip-installed datasets library.
 Falls back to CLINC150 if Bitext is unavailable.
 """
-import os
 import re
 import sys
 import pandas as pd

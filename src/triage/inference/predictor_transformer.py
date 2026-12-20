@@ -5,6 +5,7 @@ Loads fine-tuned HuggingFace models from models/transformer/.
 """
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -30,7 +31,9 @@ class TransformerPredictor:
         self.models_dir = models_dir
         self._tokenizers: dict[str, Any] = {}
         self._models: dict[str, Any] = {}
+        self._category_thresholds: dict[str, float] = {}
         self._device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.backend_name = "DistilBERT fine-tuned (v2)"
 
         # Eagerly validate that all three models exist
         for target in ("priority", "intent", "category"):
@@ -41,6 +44,14 @@ class TransformerPredictor:
                     "Run:  python scripts/train_transformer.py --target all"
                 )
             self._load(target, p)
+
+        thresholds_path = self.models_dir / "category_final" / "thresholds.json"
+        if thresholds_path.exists():
+            raw_thresholds = json.loads(thresholds_path.read_text(encoding="utf-8"))
+            if isinstance(raw_thresholds, dict):
+                self._category_thresholds = {
+                    str(k): float(v) for k, v in raw_thresholds.items()
+                }
 
     # ── private ──────────────────────────────────────────────────────────────
 
@@ -126,7 +137,7 @@ class TransformerPredictor:
             selected = [
                 {"label": lbl, "confidence": round(p, 4)}
                 for lbl, p in scored
-                if p >= 0.5
+                if p >= float(self._category_thresholds.get(str(lbl), 0.50))
             ]
             if not selected:
                 selected = [{"label": scored[0][0], "confidence": round(scored[0][1], 4)}]

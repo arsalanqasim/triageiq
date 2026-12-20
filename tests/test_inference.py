@@ -139,3 +139,42 @@ def test_predict_ticket_parametrized(
     assert result["priority"]["label"] in valid_priority_labels
     assert result["intent"]["label"] in valid_intent_labels
     assert result["category"]
+
+
+# ── Per-label category thresholds ─────────────────────────────────────────────
+
+def test_predict_categories_honors_custom_thresholds_and_default_fallback() -> None:
+    """Per-label thresholds override 0.50; unspecified labels fall back to 0.50."""
+    import numpy as np
+
+    class _FakeClf:
+        def predict_proba(self, texts: list[str]) -> np.ndarray:
+            return np.array([[0.35, 0.45, 0.55]])
+
+    class _FakePipeline:
+        named_steps = {"clf": _FakeClf()}
+
+        def predict_proba(self, texts: list[str]) -> np.ndarray:
+            return self.named_steps["clf"].predict_proba(texts)
+
+    class _FakeMLB:
+        classes_ = np.array(["security_access", "ui_ux", "bug"])
+
+    predictor = object.__new__(TriagePredictor)
+    predictor.category_artifact = {
+        "pipeline": _FakePipeline(),
+        "label_binarizer": _FakeMLB(),
+        "thresholds": {"security_access": 0.30},
+    }
+
+    # security_access (0.35 >= 0.30) selected via custom threshold
+    # bug (0.55 >= 0.50) selected via default fallback threshold
+    # ui_ux (0.45 < 0.50) excluded via default fallback threshold
+    preds = predictor._predict_categories(["sample ticket"])[0]
+    labels = [item["label"] for item in preds]
+    assert labels == ["bug", "security_access"]
+
+    # Without thresholds dict, only bug (0.55 >= 0.50) passes default 0.50
+    predictor.category_artifact.pop("thresholds")
+    fallback_preds = predictor._predict_categories(["sample ticket"])[0]
+    assert [item["label"] for item in fallback_preds] == ["bug"]

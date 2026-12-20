@@ -4,16 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "triageiq"
-version = "1.0.0"
-description = "TriageIQ — AI-powered support ticket classification API and web UI."
+version = "2.0.0"
+description = "TriageIQ v2 — Leakage-free NLP support ticket triage & MLOps platform (TF-IDF, MiniLM, DistilBERT, drift monitoring, registry/rollback, Prometheus)."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
-keywords = ["machine-learning", "nlp", "ticket-triage", "fastapi", "streamlit"]
+keywords = ["machine-learning", "nlp", "ticket-triage", "mlops", "distilbert", "drift-detection", "mlflow", "fastapi", "streamlit"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.13",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",

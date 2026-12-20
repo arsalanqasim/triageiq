@@ -57,18 +57,16 @@ jobs:
         run: |
           pip install -e ".[dev]"
 
-      - name: Create dummy model artifacts for tests
-        run: |
-          python - <<'EOF'
-          import sys
-          sys.path.insert(0, "src")
-          from triage.models.train import train_all
-          train_all(limit=200)
-          EOF
+      - name: Generate deterministic CI dataset fixtures
+        run: python scripts/generate_ci_fixtures.py
+
+      - name: Train baseline model artifacts
+        run: python scripts/train_all.py
 
       - name: Run tests with coverage
         env:
           TRIAGEIQ_API_KEY: test-ci-key
+          TRIAGEIQ_MLFLOW_LOG_INFERENCE: "0"
         run: |
           pytest tests/ -v \
             --cov=src/triage \

@@ -37,8 +37,13 @@ mlflow.log
 
 # Model artifacts (large files - tracked via DVC or documented separately)
 models/*.joblib
+models/embeddings/
 models/transformer/
 models/test_*.joblib
+
+# Runtime queue database
+triage_queue.db
+triage_queue.db-*
 
 # Logs
 *.log

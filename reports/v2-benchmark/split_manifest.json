@@ -1,0 +1,66 @@
+{
+  "generated_at": "2026-12-19T22:19:06.739585+00:00",
+  "protocol": "triageiq-v2-sha256-text-70-10-20",
+  "targets": {
+    "category": {
+      "dataset": "dataset/dataset_13_labels.csv",
+      "dataset_source": "GitHub Issues (sharjeelyunus/github-issues-dataset)",
+      "rows_total": 106909,
+      "split": {
+        "protocol": "triageiq-v2-sha256-text-70-10-20",
+        "rows": {
+          "train": 74788,
+          "validation": 10743,
+          "test": 21378
+        },
+        "sha256": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"
+      },
+      "family_metadata_sha256": {
+        "tfidf": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f",
+        "embeddings": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f",
+        "transformer": "627a591567bf3af08ac7273f88f625d45fa3beedf9fefcd55b0b42290cb9802f"
+      },
+      "all_families_match_live": true
+    },
+    "priority": {
+      "dataset": "dataset/priority_dataset.csv",
+      "dataset_source": "GitHub Issues severity labels",
+      "rows_total": 106909,
+      "split": {
+        "protocol": "triageiq-v2-sha256-text-70-10-20",
+        "rows": {
+          "train": 74880,
+          "validation": 10729,
+          "test": 21300
+        },
+        "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"
+      },
+      "family_metadata_sha256": {
+        "tfidf": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7",
+        "embeddings": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7",
+        "transformer": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"
+      },
+      "all_families_match_live": true
+    },
+    "intent": {
+      "dataset": "dataset/intent_dataset.csv",
+      "dataset_source": "Bitext Customer Support LLM Chatbot Training Dataset",
+      "rows_total": 26872,
+      "split": {
+        "protocol": "triageiq-v2-sha256-text-70-10-20",
+        "rows": {
+          "train": 18831,
+          "validation": 2687,
+          "test": 5354
+        },
+        "sha256": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"
+      },
+      "family_metadata_sha256": {
+        "tfidf": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf",
+        "embeddings": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf",
+        "transformer": "f03e5cff65b9d97d982778beecd57d25eb46ab55e7e6f8f223080fc3b041cbbf"
+      },
+      "all_families_match_live": true
+    }
+  }
+}
