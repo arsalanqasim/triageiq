@@ -66,3 +66,8 @@ Thumbs.db
 
 # Dataset (large files)
 dataset/
+
+models/releases/
+models/serving-registry.json
+notebooks/ticket_triage_model/
+models-ci/

@@ -13,7 +13,7 @@
 
 ## What Changed in v2
 
-### 1. Shared Leakage-Free Holdout (`src/triage/data/splits.py`)
+### 1. Shared Grouped-Holdout Holdout (`src/triage/data/splits.py`)
 - Replaced random splits with deterministic SHA-256 grouped hashing (`triageiq-v2-sha256-text-70-10-20`): identical normalized text always maps to the same partition (`train` ~70%, `validation` ~10%, `test` ~20%).
 - Added `tests/test_holdout.py` verifying order independence, duplicate grouping, and identical split usage across TF-IDF and transformer trainers.
 - Logged exact split SHA-256 fingerprints across all three families (`all_families_match_live: true`).
@@ -37,7 +37,7 @@
 - `similarity.py`: Sparse TF-IDF cosine similarity index (`models/similarity_index.joblib`) for duplicate ticket flagging.
 
 ### 4. API v2.0.0, UI, Dashboard & CI
-- FastAPI (`src/triage/api/app.py`): Dual-backend loading (`TRIAGEIQ_MODEL_BACKEND=tfidf|transformer`), Prometheus `GET /metrics`, review routing flags on `/predict`, and authenticated routes `GET /triage/queue`, `POST /triage/feedback`, `POST /similar`, `POST /monitoring/drift`, `GET /models/registry`.
+- FastAPI (`src/triage/api/app.py`): Dual-backend loading (`TRIAGEIQ_MODEL_BACKEND=tfidf|transformer|registry`), Prometheus `GET /metrics`, review routing flags on `/predict`, and authenticated routes `GET /triage/queue`, `POST /triage/feedback`, `POST /similar`, `POST /monitoring/drift`, `GET /models/registry`.
 - Streamlit UI (`src/triage/web/app.py`): 3-class priority config, 27 intent icons, review status banners, and a 5th **Review Queue & MLOps** tab.
 - Offline HTML dashboard (`reports/v2-benchmark/dashboard.html`) built by `scripts/build_v2_dashboard.py`.
 - Deterministic CI fixture generator (`scripts/generate_ci_fixtures.py`) + updated `.github/workflows/ci.yml` verified in a clean temporary checkout (`80 passed`, `ruff` 0 errors).

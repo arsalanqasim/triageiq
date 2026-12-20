@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "triageiq"
 version = "2.0.0"
-description = "TriageIQ v2 — Leakage-free NLP support ticket triage & MLOps platform (TF-IDF, MiniLM, DistilBERT, drift monitoring, registry/rollback, Prometheus)."
+description = "TriageIQ v2 — Grouped NLP support ticket triage & MLOps platform (TF-IDF, MiniLM, DistilBERT, drift monitoring, registry/rollback, Prometheus)."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

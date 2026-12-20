@@ -57,16 +57,26 @@ class ModelRegistry:
             raise
 
     def _sync_mlflow_alias(self, name: str, version: str, alias: str) -> None:
-        if not self.tracking_uri:
-            return
-        try:
-            from mlflow.tracking import MlflowClient
+        entry = self._manifest["models"][name]["versions"][version]
+        remote = entry.get("mlflow_version")
+        if not self.tracking_uri or remote is None:
+            entry["sync_status"] = "disabled"
+        else:
+            try:
+                from mlflow.tracking import MlflowClient
 
-            client = MlflowClient(tracking_uri=self.tracking_uri)
-            client.set_registered_model_alias(name=name, alias=alias, version=str(version))
-        except Exception:
-            # Local manifest remains the source of truth when MLflow server is unavailable.
-            return
+                client = MlflowClient(tracking_uri=self.tracking_uri, registry_uri=self.tracking_uri)
+                client.set_registered_model_alias(name=name, alias=alias, version=remote)
+                if str(client.get_model_version_by_alias(name, alias).version) != remote:
+                    raise RuntimeError("Alias readback failed")
+                entry["sync_status"] = "verified"
+            except Exception as exc:
+                import logging
+
+                entry["sync_status"] = "failed:" + type(exc).__name__
+                logging.getLogger(__name__).warning("MLflow alias sync failed for %s/%s: %s",
+                                                   name, alias, type(exc).__name__)
+        self._save_manifest()
 
     def _ensure_model_bucket(self, name: str) -> dict[str, Any]:
         models = self._manifest.setdefault("models", {})
@@ -88,11 +98,17 @@ class ModelRegistry:
         split_sha256: str,
         artifact_path: str,
         alias: str = "challenger",
+        mlflow_version: str | None = None,
     ) -> dict[str, Any]:
         """Register a model version and optionally assign it as ``champion``."""
         with self._lock:
             bucket = self._ensure_model_bucket(name)
+            if mlflow_version is not None and (not mlflow_version.isdecimal() or int(mlflow_version) <= 0):
+                raise ValueError("MLflow version must be a positive registry number")
+            if str(version) in bucket["versions"]:
+                raise ValueError("Version already registered")
             entry = {
+                "mlflow_version": mlflow_version,
                 "name": name,
                 "version": str(version),
                 "backend": backend,
@@ -157,6 +173,8 @@ class ModelRegistry:
                     "champion": current_entry,
                 }
 
+            if current_entry and challenger["split_sha256"] != current_entry["split_sha256"]:
+                raise ValueError("Cannot compare different split fingerprints")
             if metric_key not in challenger["metrics"]:
                 return {
                     "promoted": False,

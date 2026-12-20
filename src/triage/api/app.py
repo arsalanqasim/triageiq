@@ -185,6 +185,8 @@ _metrics = _MetricsCollector()
 def _get_backend_name() -> str:
     if _predictor is not None:
         return getattr(_predictor, "backend_name", "TF-IDF + LogisticRegression (v2)")
+    if config.MODEL_BACKEND == "registry":
+        return "registry (not loaded)"
     if config.MODEL_BACKEND == "transformer":
         return "DistilBERT fine-tuned (v2)"
     return "TF-IDF + LogisticRegression (v2)"
@@ -224,6 +226,10 @@ def _load_similarity_index() -> TicketSimilarityIndex:
 
 def _load_predictor() -> Any:
     """Load configured predictor backend with safe fallback to TF-IDF baseline."""
+    if config.MODEL_BACKEND == "registry":
+        from triage.mlops.release import load_active
+
+        return load_active(config.REGISTRY_PATH)
     if config.MODEL_BACKEND == "transformer":
         try:
             from triage.inference.predictor_transformer import TransformerPredictor

@@ -2,7 +2,7 @@
 
 # 🎯 TriageIQ v2
 
-### Leakage-Free NLP Ticket Classification & MLOps Platform
+### Grouped-Holdout NLP Ticket Classification & MLOps Platform
 
 *Classify support tickets by **Category**, **Priority**, and **Intent** — with 3-way model benchmarking, drift monitoring, gated model registry & rollback, human-in-the-loop review, and Prometheus observability.*
 
@@ -30,16 +30,18 @@
 | 🎯 **Intent** | Single-label (27 customer support classes) | Bitext Customer Support (`26,872` rows) |
 
 **Key v2 engineering highlights:**
-- ✅ **Leakage-free shared holdout** (`triageiq-v2-sha256-text-70-10-20`): repaired v1 test-set checkpoint selection leakage and grouped 2,598 exact normalized duplicates in Bitext intent so all 3 model families compete on identical locked SHA-256 test splits.
+- ✅ **Grouped shared holdout** (`triageiq-v2-sha256-text-70-10-20`): repaired v1 test-set checkpoint selection leakage and grouped 2,598 exact normalized duplicates in Bitext intent so all 3 model families compete on identical locked SHA-256 test splits.
 - ✅ **3-way benchmark with 95% bootstrap CIs**: TF-IDF + LogReg vs. frozen `paraphrase-multilingual-MiniLM-L12-v2` embeddings vs. fine-tuned `DistilBERT` (`bf16` on RTX 4060).
 - ✅ **Validation-only threshold tuning**: per-label category cutoffs tuned strictly on `validation`, boosting rare labels (`security_access` `0.425 → 0.532`, `setup_config` `0.393 → 0.468`, `maintenance_data` `0.344 → 0.405`).
-- ✅ **Dual-backend serving (`TRIAGEIQ_MODEL_BACKEND=tfidf|transformer`)**: honest accuracy-vs-latency engineering — DistilBERT wins significantly on quality, while TF-IDF is **47× faster on CPU** and **66× smaller on disk**.
+- ✅ **Dual-backend serving (`TRIAGEIQ_MODEL_BACKEND=tfidf|transformer|registry`)**: honest accuracy-vs-latency engineering — DistilBERT wins significantly on quality, while TF-IDF is **47× faster on CPU** and **66× smaller on disk**.
 - ✅ **Full MLOps platform (`src/triage/mlops/`)**: data validation, PSI/JSD drift monitoring, gated model registry with rollback + MLflow sync, confidence-based SQLite human-review queue, and sparse cosine duplicate detection.
-- ✅ **Observability & CI**: Prometheus `GET /metrics`, deterministic CI fixtures (`scripts/generate_ci_fixtures.py`), `ruff` lint (`0` errors), and `80/80` passing tests.
+- ✅ **Observability & CI**: Prometheus `GET /metrics`, deterministic CI fixtures (`scripts/generate_ci_fixtures.py`), `ruff` lint (`0` errors), and `83/83` passing tests.
 
 ---
 
 ## 📊 v2 Model Performance (Locked Test Splits)
+
+Historical comparison. The test scores below were used in the original retrospective champion designation. They do not establish a prospective winner.
 
 All three families share identical SHA-256 grouped splits (`reports/v2-benchmark/split_manifest.json`, `all_families_match_live: true`). Checkpoint selection and per-label category thresholds used **train/validation only**.
 
@@ -105,37 +107,31 @@ All three families share identical SHA-256 grouped splits (`reports/v2-benchmark
 
 ---
 
-## 🚀 Quick Start
+## Quick start — offline synthetic demo
 
-```powershell
-# 1. Install
+Use a fresh checkout. Training replaces local model files and metadata. Fixtures are for testing only and cannot reproduce the published scores.
+
+~~~powershell
 git clone https://github.com/arsalanqasim/triageiq.git
 cd triageiq
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
+Copy-Item .env.example .env
+# Set a private TRIAGEIQ_API_KEY in .env
+python scripts/generate_ci_fixtures.py
+python scripts/train_all.py
+python -m pytest tests -q
+python scripts/run_api.py
+~~~
 
-# Optional: GPU/transformer extras
-pip install -e ".[transformers]"
+Open http://localhost:8000/docs. To try the separate UI run `streamlit run src/triage/web/app.py` in another activated shell. The UI and explicit TF-IDF/transformer modes do not follow registry changes.
 
-# 2. Configure .env
-copy .env.example .env
-# Set TRIAGEIQ_API_KEY=your-secret-key
-# Optional: TRIAGEIQ_MODEL_BACKEND=transformer (defaults to tfidf)
+### Validation, serving and rollback
 
-# 3. Train models on identical v2 splits
-python scripts/train_all.py                  # TF-IDF baseline (3 targets)
-python scripts/train_embeddings.py --target all   # MiniLM frozen embeddings
-python scripts/train_transformer.py --target all  # DistilBERT fine-tuning
+[Reproduction and serving guide](docs/RELEASES.md) · [Historical scores](reports/v2-benchmark/benchmark_results.json)
 
-# 4. Run benchmark, MLflow logging, drift profile & HTML dashboard
-python scripts/benchmark_v2.py
-python scripts/build_v2_dashboard.py
-
-# 5. Start API & Web UI
-python scripts/run_api.py                    # http://localhost:8000/docs
-streamlit run src/triage/web/app.py          # http://localhost:8501
-```
+The original benchmark selected its registry labels using test scores. Those labels are historical, and no longer control serving. New runs rank each family on validation before scoring that task’s holdout. A split mismatch stops the benchmark. Registry mode serves a separately validated bundle at API startup. Deployments require a worker restart and health verification after promotion or rollback.
 
 ---
 
@@ -199,7 +195,7 @@ triageiq/
 ├── docs/
 │   ├── MODEL_CARD.md             # Limitations, rare-label errors, intended use
 │   └── V2_UPGRADE.md             # Honest v1 → v2 changelog
-├── tests/                        # 80 automated tests (api, holdout, mlops, inference, etc.)
+├── tests/                        # automated tests (api, holdout, mlops, inference, etc.)
 └── .github/workflows/ci.yml      # Ruff lint + fixture-backed pytest matrix
 ```
 
@@ -207,7 +203,7 @@ triageiq/
 
 ## 🛣️ Roadmap
 
-- [x] Leakage-free SHA-256 grouped split & 3-way model comparison
+- [x] Grouped SHA-256 grouped split & 3-way model comparison
 - [x] Human feedback loop (confidence routing, SQLite queue & label corrections)
 - [x] Prometheus metrics endpoint (`/metrics`)
 - [x] Model versioning & rollback with MLflow Model Registry sync

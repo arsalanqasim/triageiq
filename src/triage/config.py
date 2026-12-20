@@ -37,7 +37,7 @@ PRIORITY_MODEL_PATH = ARTIFACT_DIR / "priority_model.joblib"
 INTENT_MODEL_PATH = ARTIFACT_DIR / "intent_model.joblib"
 METADATA_PATH = ARTIFACT_DIR / "metadata.json"
 REGISTRY_PATH = Path(
-    os.environ.get("TRIAGEIQ_REGISTRY_PATH", str(ARTIFACT_DIR / "registry.json"))
+    os.environ.get("TRIAGEIQ_REGISTRY_PATH", str(ARTIFACT_DIR / "serving-registry.json"))
 )
 REFERENCE_PROFILE_PATH = Path(
     os.environ.get(

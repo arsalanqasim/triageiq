@@ -313,7 +313,7 @@ def build_html(results: dict, manifest: dict, registry: dict | None) -> str:
 <div class="wrap">
   <header>
     <div class="eyebrow">TriageIQ v2 &nbsp;/&nbsp; Benchmark &amp; MLOps Evaluation Report</div>
-    <h1>Leakage-free 3-way NLP evaluation &amp; serving trade-offs</h1>
+    <h1>Grouped 3-way NLP evaluation &amp; serving trade-offs</h1>
     <p class="subtitle">
       Compares TF-IDF + LogisticRegression, frozen MiniLM-L12-v2 embeddings, and fine-tuned
       DistilBERT (<code>bf16</code>) across identical SHA-256 grouped test partitions with
@@ -381,9 +381,9 @@ def build_html(results: dict, manifest: dict, registry: dict | None) -> str:
   </section>
 
   <section>
-    <h2>5. MLOps Platform &amp; Registry Status</h2>
+    <h2>5. MLOps Platform &amp; Historical Registry</h2>
     <p class="sec-lead">
-      All production-readiness components are implemented and tested offline with zero paid external dependencies.
+      Historical registry snapshot only. These old labels were assigned from test scores. Current deployments require separate validation and a worker restart.
     </p>
     <div class="mlops-grid" id="mlops-grid"></div>
     <div class="table-wrap" style="margin-top:16px;" id="registry-table"></div>
@@ -553,10 +553,10 @@ function renderMLOps() {{
   const mlopsItems = [
     ["Data Validation", "Checks schema, null/blank rate, exact duplicate rate, min class support, and imbalance ratio before training."],
     ["Drift Monitoring (PSI & JSD)", "Reference profile built from 2,000 v2 train rows. Tracks text-length PSI, OOV rate, confidence PSI, and priority JSD."],
-    ["Model Registry & Rollback", "Atomic JSON manifest + MLflow alias sync with metric-delta promotion gate, optional smoke test, and deterministic rollback."],
+    ["Versioned releases", "Validation-gated serving bundles, optional MLflow alias verification, restart-based rollback."],
     ["Confidence Review Queue", "Routes low-confidence tickets to SQLite review queue; stores human label corrections and exports retraining rows."],
     ["Duplicate Detection", "TF-IDF sparse cosine similarity index (5,000 v2 train rows) exposed via POST /similar with configurable threshold."],
-    ["Observability & CI", "Prometheus /metrics exposition, 9 MLflow benchmark runs, deterministic CI fixtures, ruff lint, and 80 automated tests."],
+    ["Observability & CI", "Prometheus /metrics exposition, 9 MLflow benchmark runs, deterministic CI fixtures, ruff lint, and automated tests."],
   ];
   document.getElementById("mlops-grid").innerHTML = mlopsItems.map(([t, d]) =>
     `<div class="mlops-card"><strong>${{t}}</strong>${{d}}</div>`

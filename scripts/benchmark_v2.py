@@ -10,7 +10,7 @@ locked test partitions across all 3 tasks (category, priority, intent):
   - Writes reports/v2-benchmark/benchmark_results.json and split_manifest.json
   - Optionally builds models/reference_profile.json, models/similarity_index.joblib,
     logs to MLflow (sqlite:///mlflow.db, experiment triageiq_v2_benchmark),
-    and registers/promotes models in models/registry.json.
+    and reports validation-only recommendations without changing deployment.
 
 Usage:
     python scripts/benchmark_v2.py
@@ -564,7 +564,6 @@ def benchmark_efficiency(sample_texts: list[str]) -> dict[str, Any]:
 def _build_mlops_artifacts(benchmark_data: dict[str, Any]) -> dict[str, Any]:
     try:
         from triage.mlops.drift import build_reference_profile, save_reference_profile
-        from triage.mlops.registry import ModelRegistry
         from triage.mlops.similarity import TicketSimilarityIndex
     except ImportError as exc:
         print(f"[SKIP] triage.mlops not importable ({exc}); skipping MLOps artifacts.")
@@ -685,68 +684,121 @@ def _build_mlops_artifacts(benchmark_data: dict[str, Any]) -> dict[str, Any]:
         status["mlflow_error"] = str(exc)
         print(f"[WARN] MLflow logging failed: {exc}")
 
-    # 4. ModelRegistry manifest (register all 3 families per target, promote best macro F1).
-    registry_path = ARTIFACT_DIR / "registry.json"
-    if registry_path.exists():
-        registry_path.unlink()
-    registry = ModelRegistry(manifest_path=registry_path, tracking_uri=MLFLOW_TRACKING_URI)
-    promotions: dict[str, Any] = {}
-    for target in TARGETS:
-        t_data = benchmark_data["targets"][target]
-        split_sha = t_data["split"]["sha256"]
-        metric_key = "tuned_macro_f1" if target == "category" else "macro_f1"
-
-        artifact_map = {
-            "tfidf": str(
-                CATEGORY_MODEL_PATH
-                if target == "category"
-                else PRIORITY_MODEL_PATH
-                if target == "priority"
-                else INTENT_MODEL_PATH
-            ),
-            "embeddings": str(EMBED_DIR / f"{target}_embed_model.joblib"),
-            "transformer": str(TRANSFORMER_DIR / f"{target}_final"),
-        }
-        for fam in FAMILIES:
-            f_metrics = t_data["families"][fam]["metrics"]
-            registry.register_model(
-                name=target,
-                version=f"v2-{fam}",
-                backend=fam,
-                metrics=f_metrics,
-                split_sha256=split_sha,
-                artifact_path=artifact_map[fam],
-                alias="challenger",
-            )
-        ranked = sorted(
-            FAMILIES,
-            key=lambda fam: float(t_data["families"][fam]["metrics"][metric_key]),
-            reverse=True,
-        )
-        best_fam = ranked[0]
-        promo = registry.promote_challenger(
-            name=target,
-            version=f"v2-{best_fam}",
-            metric_key=metric_key,
-        )
-        promotions[target] = {
-            "champion_version": f"v2-{best_fam}",
-            "champion_backend": best_fam,
-            "metric_key": metric_key,
-            "score": t_data["families"][best_fam]["metrics"][metric_key],
-            "note": (
-                "Promoted strictly by measured macro F1 on locked v2 test split. "
-                "See efficiency metrics in benchmark_results.json for CPU/GPU latency trade-offs."
-            ),
-            "promoted": promo["promoted"],
-        }
-    status["registry_path"] = str(registry_path)
-    status["promotions"] = promotions
-    print(f"[MLOPS] Wrote registry manifest -> {registry_path}")
     return status
 
 
 # ── Main benchmark pipeline ──────────────────────────────────────────────────
+
+def _evaluate_partition(target, train, frame, emb_model, emb_tok, eval_device, *, final, args):
+    texts = frame["text"].tolist()
+    family_results: dict[str, Any] = {}
+    preds_bin_primary: dict[str, np.ndarray] = {}
+    preds_bin_default: dict[str, np.ndarray] = {}
+
+    if target == "category":
+        mlb = MultiLabelBinarizer().fit(train["labels"])
+        labels = [str(lbl) for lbl in mlb.classes_]
+        y_test_bin = mlb.transform(frame["labels"]).astype(np.float32)
+
+        # 1. TF-IDF
+        art = joblib.load(CATEGORY_MODEL_PATH)
+        t_probs = art["pipeline"].predict_proba(texts)
+        t_lbls = [str(lbl) for lbl in art["label_binarizer"].classes_]
+        assert t_lbls == labels, "TF-IDF category label mismatch"
+        t_thresh = art.get("thresholds") or {lbl: 0.5 for lbl in labels}
+        t_pred_def = (t_probs >= 0.5).astype(int)
+        t_pred_tun = (t_probs >= np.array([t_thresh[lbl] for lbl in labels])).astype(int)
+        family_results["tfidf"] = _summarize_multilabel(labels, y_test_bin, t_pred_def, t_pred_tun, t_thresh)
+        preds_bin_primary["tfidf"] = t_pred_tun.astype(np.float32)
+        preds_bin_default["tfidf"] = t_pred_def.astype(np.float32)
+
+        # 2. MiniLM embeddings
+        emb_art = joblib.load(EMBED_DIR / "category_embed_model.joblib")
+        test_embs = encode_minilm(emb_model, emb_tok, texts, eval_device, batch_size=128)
+        e_probs = emb_art["classifier"].predict_proba(test_embs)
+        e_lbls = [str(lbl) for lbl in emb_art["label_binarizer"].classes_]
+        assert e_lbls == labels, "Embeddings category label mismatch"
+        e_thresh = emb_art.get("thresholds") or {lbl: 0.5 for lbl in labels}
+        e_pred_def = (e_probs >= 0.5).astype(int)
+        e_pred_tun = (e_probs >= np.array([e_thresh[lbl] for lbl in labels])).astype(int)
+        family_results["embeddings"] = _summarize_multilabel(labels, y_test_bin, e_pred_def, e_pred_tun, e_thresh)
+        preds_bin_primary["embeddings"] = e_pred_tun.astype(np.float32)
+        preds_bin_default["embeddings"] = e_pred_def.astype(np.float32)
+
+        # 3. DistilBERT transformer
+        tr_dir = TRANSFORMER_DIR / "category_final"
+        tr_logits, tr_id2label = predict_transformer_logits(tr_dir, texts, eval_device, batch_size=128)
+        tr_lbls = [tr_id2label[i] for i in range(len(tr_id2label))]
+        assert tr_lbls == labels, "Transformer category label mismatch"
+        tr_probs = _sigmoid_np(tr_logits)
+        th_path = tr_dir / "thresholds.json"
+        tr_thresh = json.loads(th_path.read_text(encoding="utf-8")) if th_path.exists() else {lbl: 0.5 for lbl in labels}
+        tr_pred_def = (tr_probs >= 0.5).astype(int)
+        tr_pred_tun = (tr_probs >= np.array([tr_thresh[lbl] for lbl in labels])).astype(int)
+        family_results["transformer"] = _summarize_multilabel(labels, y_test_bin, tr_pred_def, tr_pred_tun, tr_thresh)
+        preds_bin_primary["transformer"] = tr_pred_tun.astype(np.float32)
+        preds_bin_default["transformer"] = tr_pred_def.astype(np.float32)
+
+        pairs = [
+            ("transformer", "tfidf"),
+            ("embeddings", "tfidf"),
+            ("transformer", "embeddings"),
+        ]
+        if not final:
+            return family_results, labels, {}
+        bootstrap = {
+            "tuned_macro_f1": paired_bootstrap_macro_f1_deltas(
+                y_test_bin, preds_bin_primary, pairs, n_resamples=args.n_bootstrap, seed=args.seed
+            ),
+            "default_macro_f1": paired_bootstrap_macro_f1_deltas(
+                y_test_bin, preds_bin_default, pairs, n_resamples=args.n_bootstrap, seed=args.seed
+            ),
+        }
+    else:
+        labels = sorted(str(lbl) for lbl in train["label"].unique())
+        lbl2id = {lbl: i for i, lbl in enumerate(labels)}
+        y_test_idx = np.array([lbl2id[str(lbl)] for lbl in frame["label"]], dtype=int)
+        y_test_bin = _to_binary_matrix(y_test_idx, len(labels), is_multilabel=False)
+
+        # 1. TF-IDF
+        art_path = PRIORITY_MODEL_PATH if target == "priority" else INTENT_MODEL_PATH
+        art = joblib.load(art_path)
+        t_pred_str = [str(x) for x in art["pipeline"].predict(texts)]
+        t_pred_idx = np.array([lbl2id[x] for x in t_pred_str], dtype=int)
+        family_results["tfidf"] = _summarize_single(labels, y_test_idx, t_pred_idx)
+        preds_bin_primary["tfidf"] = _to_binary_matrix(t_pred_idx, len(labels), False)
+
+        # 2. MiniLM embeddings
+        emb_art = joblib.load(EMBED_DIR / f"{target}_embed_model.joblib")
+        test_embs = encode_minilm(emb_model, emb_tok, texts, eval_device, batch_size=128)
+        e_pred_str = [str(x) for x in emb_art["classifier"].predict(test_embs)]
+        e_pred_idx = np.array([lbl2id[x] for x in e_pred_str], dtype=int)
+        family_results["embeddings"] = _summarize_single(labels, y_test_idx, e_pred_idx)
+        preds_bin_primary["embeddings"] = _to_binary_matrix(e_pred_idx, len(labels), False)
+
+        # 3. DistilBERT transformer
+        tr_dir = TRANSFORMER_DIR / f"{target}_final"
+        tr_logits, tr_id2label = predict_transformer_logits(tr_dir, texts, eval_device, batch_size=128)
+        tr_pred_str = [tr_id2label[int(i)] for i in np.argmax(tr_logits, axis=-1)]
+        tr_pred_idx = np.array([lbl2id[x] for x in tr_pred_str], dtype=int)
+        family_results["transformer"] = _summarize_single(labels, y_test_idx, tr_pred_idx)
+        preds_bin_primary["transformer"] = _to_binary_matrix(tr_pred_idx, len(labels), False)
+
+        pairs = [
+            ("transformer", "tfidf"),
+            ("embeddings", "tfidf"),
+            ("transformer", "embeddings"),
+        ]
+        if not final:
+            return family_results, labels, {}
+        bootstrap = {
+            "macro_f1": paired_bootstrap_macro_f1_deltas(
+                y_test_bin, preds_bin_primary, pairs, n_resamples=args.n_bootstrap, seed=args.seed
+            )
+        }
+
+    return family_results, labels, bootstrap
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Benchmark all 3 TriageIQ v2 model families.")
@@ -802,7 +854,7 @@ def main() -> None:
         sha_match = all(s == live_sha for s in family_shas.values())
         print(f"   Split SHA-256 live={live_sha[:12]}... | all_match={sha_match}")
         if not sha_match:
-            print(f"   [WARN] Split SHA mismatch: {family_shas}")
+            raise ValueError(f"Split SHA mismatch: {family_shas}")
 
         split_manifest["targets"][target] = {
             "dataset": provenance["dataset"],
@@ -813,107 +865,14 @@ def main() -> None:
             "all_families_match_live": sha_match,
         }
 
-        family_results: dict[str, Any] = {}
-        preds_bin_primary: dict[str, np.ndarray] = {}
-        preds_bin_default: dict[str, np.ndarray] = {}
-
-        if target == "category":
-            mlb = MultiLabelBinarizer().fit(train["labels"])
-            labels = [str(lbl) for lbl in mlb.classes_]
-            y_test_bin = mlb.transform(test["labels"]).astype(np.float32)
-
-            # 1. TF-IDF
-            art = joblib.load(CATEGORY_MODEL_PATH)
-            t_probs = art["pipeline"].predict_proba(test_texts)
-            t_lbls = [str(lbl) for lbl in art["label_binarizer"].classes_]
-            assert t_lbls == labels, "TF-IDF category label mismatch"
-            t_thresh = art.get("thresholds") or {lbl: 0.5 for lbl in labels}
-            t_pred_def = (t_probs >= 0.5).astype(int)
-            t_pred_tun = (t_probs >= np.array([t_thresh[lbl] for lbl in labels])).astype(int)
-            family_results["tfidf"] = _summarize_multilabel(labels, y_test_bin, t_pred_def, t_pred_tun, t_thresh)
-            preds_bin_primary["tfidf"] = t_pred_tun.astype(np.float32)
-            preds_bin_default["tfidf"] = t_pred_def.astype(np.float32)
-
-            # 2. MiniLM embeddings
-            emb_art = joblib.load(EMBED_DIR / "category_embed_model.joblib")
-            test_embs = encode_minilm(emb_model, emb_tok, test_texts, eval_device, batch_size=128)
-            e_probs = emb_art["classifier"].predict_proba(test_embs)
-            e_lbls = [str(lbl) for lbl in emb_art["label_binarizer"].classes_]
-            assert e_lbls == labels, "Embeddings category label mismatch"
-            e_thresh = emb_art.get("thresholds") or {lbl: 0.5 for lbl in labels}
-            e_pred_def = (e_probs >= 0.5).astype(int)
-            e_pred_tun = (e_probs >= np.array([e_thresh[lbl] for lbl in labels])).astype(int)
-            family_results["embeddings"] = _summarize_multilabel(labels, y_test_bin, e_pred_def, e_pred_tun, e_thresh)
-            preds_bin_primary["embeddings"] = e_pred_tun.astype(np.float32)
-            preds_bin_default["embeddings"] = e_pred_def.astype(np.float32)
-
-            # 3. DistilBERT transformer
-            tr_dir = TRANSFORMER_DIR / "category_final"
-            tr_logits, tr_id2label = predict_transformer_logits(tr_dir, test_texts, eval_device, batch_size=128)
-            tr_lbls = [tr_id2label[i] for i in range(len(tr_id2label))]
-            assert tr_lbls == labels, "Transformer category label mismatch"
-            tr_probs = _sigmoid_np(tr_logits)
-            th_path = tr_dir / "thresholds.json"
-            tr_thresh = json.loads(th_path.read_text(encoding="utf-8")) if th_path.exists() else {lbl: 0.5 for lbl in labels}
-            tr_pred_def = (tr_probs >= 0.5).astype(int)
-            tr_pred_tun = (tr_probs >= np.array([tr_thresh[lbl] for lbl in labels])).astype(int)
-            family_results["transformer"] = _summarize_multilabel(labels, y_test_bin, tr_pred_def, tr_pred_tun, tr_thresh)
-            preds_bin_primary["transformer"] = tr_pred_tun.astype(np.float32)
-            preds_bin_default["transformer"] = tr_pred_def.astype(np.float32)
-
-            pairs = [
-                ("transformer", "tfidf"),
-                ("embeddings", "tfidf"),
-                ("transformer", "embeddings"),
-            ]
-            bootstrap = {
-                "tuned_macro_f1": paired_bootstrap_macro_f1_deltas(
-                    y_test_bin, preds_bin_primary, pairs, n_resamples=args.n_bootstrap, seed=args.seed
-                ),
-                "default_macro_f1": paired_bootstrap_macro_f1_deltas(
-                    y_test_bin, preds_bin_default, pairs, n_resamples=args.n_bootstrap, seed=args.seed
-                ),
-            }
-        else:
-            labels = sorted(str(lbl) for lbl in train["label"].unique())
-            lbl2id = {lbl: i for i, lbl in enumerate(labels)}
-            y_test_idx = np.array([lbl2id[str(lbl)] for lbl in test["label"]], dtype=int)
-            y_test_bin = _to_binary_matrix(y_test_idx, len(labels), is_multilabel=False)
-
-            # 1. TF-IDF
-            art_path = PRIORITY_MODEL_PATH if target == "priority" else INTENT_MODEL_PATH
-            art = joblib.load(art_path)
-            t_pred_str = [str(x) for x in art["pipeline"].predict(test_texts)]
-            t_pred_idx = np.array([lbl2id[x] for x in t_pred_str], dtype=int)
-            family_results["tfidf"] = _summarize_single(labels, y_test_idx, t_pred_idx)
-            preds_bin_primary["tfidf"] = _to_binary_matrix(t_pred_idx, len(labels), False)
-
-            # 2. MiniLM embeddings
-            emb_art = joblib.load(EMBED_DIR / f"{target}_embed_model.joblib")
-            test_embs = encode_minilm(emb_model, emb_tok, test_texts, eval_device, batch_size=128)
-            e_pred_str = [str(x) for x in emb_art["classifier"].predict(test_embs)]
-            e_pred_idx = np.array([lbl2id[x] for x in e_pred_str], dtype=int)
-            family_results["embeddings"] = _summarize_single(labels, y_test_idx, e_pred_idx)
-            preds_bin_primary["embeddings"] = _to_binary_matrix(e_pred_idx, len(labels), False)
-
-            # 3. DistilBERT transformer
-            tr_dir = TRANSFORMER_DIR / f"{target}_final"
-            tr_logits, tr_id2label = predict_transformer_logits(tr_dir, test_texts, eval_device, batch_size=128)
-            tr_pred_str = [tr_id2label[int(i)] for i in np.argmax(tr_logits, axis=-1)]
-            tr_pred_idx = np.array([lbl2id[x] for x in tr_pred_str], dtype=int)
-            family_results["transformer"] = _summarize_single(labels, y_test_idx, tr_pred_idx)
-            preds_bin_primary["transformer"] = _to_binary_matrix(tr_pred_idx, len(labels), False)
-
-            pairs = [
-                ("transformer", "tfidf"),
-                ("embeddings", "tfidf"),
-                ("transformer", "embeddings"),
-            ]
-            bootstrap = {
-                "macro_f1": paired_bootstrap_macro_f1_deltas(
-                    y_test_bin, preds_bin_primary, pairs, n_resamples=args.n_bootstrap, seed=args.seed
-                )
-            }
+        validation_results, _, _ = _evaluate_partition(
+            target, train, validation, emb_model, emb_tok, eval_device, final=False, args=args)
+        key = "tuned_macro_f1" if target == "category" else "macro_f1"
+        scores = {fam: float(validation_results[fam]["metrics"][key]) for fam in FAMILIES}
+        selection = {"partition": "validation", "metric": key, "scores": scores,
+                     "winner": max(scores, key=scores.get)}
+        family_results, labels, bootstrap = _evaluate_partition(
+            target, train, test, emb_model, emb_tok, eval_device, final=True, args=args)
 
         for fam in FAMILIES:
             m = family_results[fam]["metrics"]
@@ -926,6 +885,7 @@ def main() -> None:
             "num_classes": len(labels),
             "labels": labels,
             "families": family_results,
+            "selection": selection,
             "paired_bootstrap_95": bootstrap,
         }
 

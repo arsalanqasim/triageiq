@@ -97,10 +97,12 @@ Paired 95% bootstrap CI (`macro_f1`):
 
 - **Data validation:** `triage.mlops.validation` flags missing schemas, blank texts, exact duplicates, rare classes, and imbalance ratios before training.
 - **Drift monitoring:** `triage.mlops.drift` tracks text-length PSI, OOV token rate, priority-confidence PSI, and priority-label JSD against `models/reference_profile.json` (`POST /monitoring/drift`).
-- **Model registry & rollback:** `triage.mlops.registry` enforces metric-delta promotion gates and optional smoke checks with deterministic rollback (`models/registry.json`, `GET /models/registry`).
+- **Model registry & rollback:** `triage.mlops.registry` enforces metric-delta promotion gates and optional smoke checks with deterministic rollback (`models/serving-registry.json`, `GET /models/registry`).
 - **Human-in-the-loop feedback:** Low-confidence tickets enter a SQLite review queue (`GET /triage/queue`, `POST /triage/feedback`) for operator correction and retraining export.
 
 ## 7. Reproduction Commands
+
+First follow the full-data prerequisites in [RELEASES.md](RELEASES.md). The checked-in scores and old champion labels are archival. Selection in new runs uses validation only.
 
 ```powershell
 # 1. Train all 3 families on identical locked splits
