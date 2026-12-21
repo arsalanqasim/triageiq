@@ -1,0 +1,43 @@
+{
+  "split": {
+    "protocol": "triageiq-v2-sha256-text-70-10-20",
+    "rows": {
+      "train": 74880,
+      "validation": 10729,
+      "test": 21300
+    },
+    "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"
+  },
+  "reference_rows": 2048,
+  "seed": 42,
+  "original": {
+    "status": "ok",
+    "metrics": {
+      "text_length_psi": 0.010006,
+      "oov_rate": 0.083677,
+      "priority_conf_psi": 0.016253,
+      "priority_label_jsd": 0.000331,
+      "low_confidence_rate": 0.977539
+    },
+    "alerts": [],
+    "sample_size": 1024,
+    "priority_macro_f1": 0.6380483341511459
+  },
+  "first_80_chars": {
+    "status": "alert",
+    "metrics": {
+      "text_length_psi": 12.431563,
+      "oov_rate": 0.141749,
+      "priority_conf_psi": 0.418817,
+      "priority_label_jsd": 0.095805,
+      "low_confidence_rate": 0.96875
+    },
+    "alerts": [
+      "ALERT: text_length_psi=12.4316 >= 0.25",
+      "ALERT: priority_conf_psi=0.4188 >= 0.25",
+      "WARN: priority_label_jsd=0.0958 >= 0.08"
+    ],
+    "sample_size": 1024,
+    "priority_macro_f1": 0.3555559306028994
+  }
+}

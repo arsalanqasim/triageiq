@@ -19,6 +19,36 @@
 
 ---
 
+## Priority inference and reliability experiments
+
+[ONNX results](reports/priority_onnx.json) · [Drift replay](reports/priority_stress.json)
+
+On 256 sampled held-out GitHub issues, dynamic INT8 quantization reduced the priority classifier's disk footprint by **74.9%**. Both variants agreed on 245 of 256 labels. Eleven decisions changed, so the smaller model remains an offline challenger.
+
+| ONNX Runtime CPU | Size (MB) | p50 | p95 | Sequential rows/s | Priority macro F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| DistilBERT FP32 | 267.9 | 154.4 ms | 210.9 ms | 6.9 | 0.605 |
+| DistilBERT INT8 | 67.3 | 58.5 ms | 88.2 ms | 17.7 | 0.629 |
+
+This local run timed only session execution with two CPU threads, one issue at a time, alternating execution order. Five warmups checked FP32 logits against PyTorch. Tokenization and HTTP were excluded. Machine load affects timings. The small sample cannot establish an accuracy gain or replace the full-split benchmark below.
+
+**Routing.** The offline replay evaluated both models for every issue. A cascade would call INT8 for the 165 cases where TF-IDF confidence fell below 0.80. Macro F1 was 0.626 for the cascade versus 0.609 for TF-IDF. The [routing helper](src/triage/inference/routing.py) defaults to shadow mode and preserves the baseline prediction. Baseline mode skips the challenger entirely. The API remains unchanged. Single-ticket TF-IDF now skips DataFrame construction.
+
+**Drift.** Truncating 1,024 held-out issues to 80 characters simulated a broken input pipeline. TF-IDF macro F1 fell from 0.638 to 0.356. Priority confidence PSI rose from 0.016 to 0.419 against 2,048 training examples, triggering the 0.25 alert. This controlled corruption tests detection without implying a historical incident.
+
+### Reproduce locally
+
+Use the original priority dataset and trusted artifacts from training, including models/transformer/priority_final. Both scripts reject mismatched split metadata. The original checkpoint predates the validation-only selection fix, so treat the replay as a serving comparison. Seed 42 fixes the sample. Use a fresh output directory outside the repository.
+
+~~~bash
+python -m pip install -e ".[dev,transformers]" torch==2.6.0 transformers==5.5.4 onnx==1.23.2 onnxruntime==1.32.0
+python scripts/benchmark_onnx.py ../priority-export --rows 256
+python scripts/replay_priority.py
+pytest tests/test_routing.py tests/test_release.py
+~~~
+
+The first script writes two models and metrics.json to the private output directory. The second refreshes reports/priority_stress.json. CI runs routing and rollback tests using fixtures. ONNX export requires the trained checkpoint.
+
 ## ✨ What Is TriageIQ v2?
 
 **TriageIQ** takes raw support tickets and predicts:

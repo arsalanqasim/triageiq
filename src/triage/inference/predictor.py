@@ -26,11 +26,14 @@ class TriagePredictor:
         self.backend_name = "TF-IDF + LogisticRegression (v2)"
 
     def predict_ticket(self, title: str, body: str) -> dict[str, Any]:
-        return self.predict_batch(pd.DataFrame([{"title": title, "body": body}]))[0]
+        return self._predict_texts([combine_title_body(title, body)])[0]
 
     def predict_batch(self, rows: pd.DataFrame) -> list[dict[str, Any]]:
         validate_prediction_frame(rows)
         texts = [combine_title_body(row.title, row.body) for row in rows.itertuples()]
+        return self._predict_texts(texts)
+
+    def _predict_texts(self, texts: list[str]) -> list[dict[str, Any]]:
         return [
             {
                 "category": category,

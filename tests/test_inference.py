@@ -178,3 +178,18 @@ def test_predict_categories_honors_custom_thresholds_and_default_fallback() -> N
     predictor.category_artifact.pop("thresholds")
     fallback_preds = predictor._predict_categories(["sample ticket"])[0]
     assert [item["label"] for item in fallback_preds] == ["bug"]
+
+
+@pytest.mark.parametrize("title,body", [
+    ("Login issue", "HTTP 500 on <b>login</b>"),
+    ("", "Cannot install package"),
+    ("Refund request", ""),
+])
+def test_single_ticket_matches_batch_without_dataframe(predictor, monkeypatch, title, body):
+    expected = predictor.predict_batch(pd.DataFrame([{"title": title, "body": body}]))[0]
+
+    def unexpected_dataframe(*args, **kwargs):
+        pytest.fail("single-ticket inference should skip DataFrame construction")
+
+    monkeypatch.setattr(predictor, "predict_batch", unexpected_dataframe)
+    assert predictor.predict_ticket(title, body) == expected

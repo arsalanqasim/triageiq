@@ -1,0 +1,59 @@
+{
+  "rows": 256,
+  "split": {
+    "protocol": "triageiq-v2-sha256-text-70-10-20",
+    "rows": {
+      "train": 74880,
+      "validation": 10729,
+      "test": 21300
+    },
+    "sha256": "68c16726c5e77e5d723b1b53fe7b35d423c93304ceec7bb9d7466df85a00a7d7"
+  },
+  "seed": 42,
+  "runtime": "1.32.0",
+  "threads": 2,
+  "checkpoint_sha256": "256697f0990b5d05a1067699c9ce7dedfa753980ead520b2e2a1c8eaf75179a4",
+  "fp32": {
+    "bytes": 267933730,
+    "p50_ms": 154.4080000021495,
+    "p95_ms": 210.8869500007131,
+    "rows_s": 6.904413250885774,
+    "macro_f1": 0.6054643236274587
+  },
+  "int8": {
+    "bytes": 67348694,
+    "p50_ms": 58.54630000249017,
+    "p95_ms": 88.24909999384545,
+    "rows_s": 17.74209315843472,
+    "macro_f1": 0.6288698955365623
+  },
+  "agreement": 0.95703125,
+  "shadow": {
+    "baseline_f1": 0.608816257375612,
+    "cascade_f1": 0.6261341532509807,
+    "threshold": 0.8,
+    "escalations": 165,
+    "windows": [
+      {
+        "rows": 64,
+        "cascade_f1": 0.639005439005439,
+        "disagreement": 0.234375
+      },
+      {
+        "rows": 64,
+        "cascade_f1": 0.568133545732112,
+        "disagreement": 0.296875
+      },
+      {
+        "rows": 64,
+        "cascade_f1": 0.5644974333498923,
+        "disagreement": 0.40625
+      },
+      {
+        "rows": 64,
+        "cascade_f1": 0.7318087318087318,
+        "disagreement": 0.234375
+      }
+    ]
+  }
+}
